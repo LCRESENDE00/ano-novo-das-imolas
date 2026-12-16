@@ -13,10 +13,11 @@ const CONFIG = {
     recado: "",    // aviso extra opcional, ex.: "Traje: branco"
   },
 
-  /* ---------- Bebidas: dois lugares para a galera consultar ---------- */
+  /* ---------- Bebidas: lojas do catálogo ----------
+     O "id" liga a loja aos produtos copiados para o banco (tabela festa_produtos). */
   lojas: [
-    { nome: "Slap Comercial", url: "https://www.slapcomercial.com.br/" },
-    { nome: "Mamãe Bebidas", url: "https://mamaebebidas.com.br/" },
+    { id: "slap", nome: "Slap Comercial", url: "https://www.slapcomercial.com.br/" },
+    { id: "mamae", nome: "Mamãe Bebidas", url: "https://mamaebebidas.com.br/" },
   ],
 
   /* ---------- Premiação das 3 Pessoas do Ano ---------- */
@@ -38,8 +39,8 @@ const CONFIG = {
      Com os dois campos vazios o site roda em modo demonstração:
      os envios ficam só no aparelho de quem preencheu. */
   supabase: {
-    url: "",            // ex.: "https://xxxxxxxx.supabase.co"
-    chavePublica: "",   // ex.: "sb_publishable_..."
+    url: "https://kmoelkwnwuvvinjozdir.supabase.co",
+    chavePublica: "sb_publishable_yNhbkVOBVRyZex4dDZZJdA_rfZd8SSh",
     bucketFotos: "fotos-ano-novo",
   },
 };

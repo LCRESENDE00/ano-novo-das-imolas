@@ -11,6 +11,7 @@ const Dados = (function () {
   const modoDemo = !sb.url || !sb.chavePublica;
   const base = sb.url.replace(/\/+$/, "");
   const bucket = sb.bucketFotos;
+  const rest = (tabela) => "/rest/v1/festa_" + tabela; // tudo no banco tem o prefixo "festa_"
   const CHAVE_SESSAO = "imolas:sessao-admin";
 
   const SEM_CONEXAO = "Sem conexão. Confira a internet e tente de novo.";
@@ -24,6 +25,10 @@ const Dados = (function () {
       : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
           (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)
         );
+
+  // Palavras da busca: minúsculas, sem acento e só letras e números (a coluna "busca" segue o mesmo padrão).
+  const palavras = (termo) =>
+    termo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).slice(0, 6);
 
   /* ---------- Sessão do administrador ---------- */
   const lerSessao = () => JSON.parse(sessionStorage.getItem(CHAVE_SESSAO) || "null");
@@ -91,7 +96,7 @@ const Dados = (function () {
   /* ---------- Supabase ---------- */
   const supabase = {
     async inserir(tabela, linhas) {
-      const resposta = await pedir("/rest/v1/" + tabela, {
+      const resposta = await pedir(rest(tabela), {
         metodo: "POST",
         corpo: JSON.stringify(linhas),
         tipo: "application/json",
@@ -103,13 +108,31 @@ const Dados = (function () {
 
     async listar(tabela, { apenasAprovadas = false, admin = false } = {}) {
       const filtro = apenasAprovadas ? "&aprovada=eq.true" : "";
-      const resposta = await pedir("/rest/v1/" + tabela + "?select=*&order=criado_em.desc" + filtro, { admin });
+      const resposta = await pedir(rest(tabela) + "?select=*&order=criado_em.desc" + filtro, { admin });
       return exigirOk(resposta).json();
+    },
+
+    // Catálogo de uma loja, em páginas; pede um item a mais para saber se há próxima página.
+    async listarProdutos({ loja, termo = "", categoria = "", deslocamento = 0, limite = 30 }) {
+      const filtros = ["loja=eq." + loja];
+      palavras(termo).forEach((palavra) => filtros.push("busca=ilike.*" + palavra + "*"));
+      if (categoria) filtros.push("categoria=eq." + encodeURIComponent(categoria));
+      const resposta = await pedir(
+        rest("produtos") + "?select=id,loja,nome,preco,unidade,link&" + filtros.join("&") +
+          "&order=nome.asc&limit=" + (limite + 1) + "&offset=" + deslocamento
+      );
+      const linhas = await exigirOk(resposta).json();
+      return { itens: linhas.slice(0, limite), temMais: linhas.length > limite };
+    },
+
+    // Categorias de cada loja, com quantidade e data da última cópia de preços.
+    async resumoCatalogo() {
+      return exigirOk(await pedir(rest("catalogo_resumo") + "?select=*&order=categoria.asc")).json();
     },
 
     async atualizar(tabela, id, campos) {
       exigirOk(
-        await pedir("/rest/v1/" + tabela + "?id=eq." + id, {
+        await pedir(rest(tabela) + "?id=eq." + id, {
           metodo: "PATCH",
           corpo: JSON.stringify(campos),
           tipo: "application/json",
@@ -119,7 +142,7 @@ const Dados = (function () {
     },
 
     async remover(tabela, id) {
-      exigirOk(await pedir("/rest/v1/" + tabela + "?id=eq." + id, { metodo: "DELETE", admin: true }));
+      exigirOk(await pedir(rest(tabela) + "?id=eq." + id, { metodo: "DELETE", admin: true }));
     },
 
     async guardarFoto(caminho, arquivo) {
@@ -145,7 +168,7 @@ const Dados = (function () {
       if (!(await autenticar("password", { email, password: senha }))) {
         throw new Error("E-mail ou senha incorretos.");
       }
-      const resposta = await pedir("/rest/v1/rpc/is_admin", {
+      const resposta = await pedir("/rest/v1/rpc/festa_eh_admin", {
         metodo: "POST",
         corpo: "{}",
         tipo: "application/json",
@@ -197,6 +220,24 @@ const Dados = (function () {
     });
   }
 
+  // Sem banco configurado, o catálogo traz só alguns produtos de exemplo, com preços fictícios.
+  function produtosDemo() {
+    const guardados = ler("produtos", "null");
+    if (guardados) return guardados;
+    const exemplos = [
+      ["slap", "Refrigerante de exemplo 2 l", 9.5, "Refrigerantes", "gf"],
+      ["slap", "Água mineral de exemplo 1,5 l", 3.2, "Águas", "gf"],
+      ["slap", "Vodka de exemplo 1 l", 39.9, "Destilados", "gf"],
+      ["mamae", "Cerveja pilsen de exemplo 473 ml", 6.3, "Cervejas", null],
+      ["mamae", "Cerveja IPA de exemplo 600 ml", 23.9, "Cervejas", null],
+      ["mamae", "Espumante de exemplo 750 ml", 59.9, "Vinhos e espumantes", null],
+    ];
+    return exemplos.map(([loja, nome, preco, categoria, unidade], i) => ({
+      id: loja + ":exemplo-" + i, loja, nome, preco, categoria, unidade, link: null,
+      busca: palavras(nome).join(" "),
+    }));
+  }
+
   const demo = {
     async inserir(tabela, linhas) {
       const atuais = ler(tabela, "[]");
@@ -209,6 +250,22 @@ const Dados = (function () {
     async listar(tabela, { apenasAprovadas = false } = {}) {
       const linhas = ler(tabela, "[]");
       return apenasAprovadas ? linhas.filter((linha) => linha.aprovada === true) : linhas;
+    },
+    async listarProdutos({ loja, termo = "", categoria = "", deslocamento = 0, limite = 30 }) {
+      const termos = palavras(termo);
+      const linhas = produtosDemo()
+        .filter((p) => p.loja === loja && (!categoria || p.categoria === categoria) && termos.every((t) => p.busca.includes(t)))
+        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      return { itens: linhas.slice(deslocamento, deslocamento + limite), temMais: linhas.length > deslocamento + limite };
+    },
+    async resumoCatalogo() {
+      const grupos = {};
+      produtosDemo().forEach((p) => {
+        const chave = p.loja + "|" + p.categoria;
+        grupos[chave] = grupos[chave] || { loja: p.loja, categoria: p.categoria, quantidade: 0, atualizado_em: null };
+        grupos[chave].quantidade++;
+      });
+      return Object.values(grupos);
     },
     async atualizar(tabela, id, campos) {
       gravar(tabela, ler(tabela, "[]").map((linha) => (linha.id === id ? { ...linha, ...campos } : linha)));

@@ -49,20 +49,6 @@
     $("#festa-recado").hidden = false;
   }
 
-  CONFIG.lojas.forEach((loja) => {
-    const endereco = urlSegura(loja.url);
-    $("#lojas").appendChild(
-      el("li", {}, [
-        endereco
-          ? el("a", { class: "store", href: endereco, target: "_blank", rel: "noopener", text: loja.nome })
-          : el("span", { class: "store store-off" }, [
-              el("span", { text: loja.nome }),
-              el("small", { text: "Link em breve" }),
-            ]),
-      ])
-    );
-  });
-
   $("#premiacao-como").textContent =
     CONFIG.premiacao.comoFunciona || "O organizador ainda vai divulgar como a escolha será feita.";
   CONFIG.premiacao.vencedores.forEach((nome) => {
@@ -190,6 +176,7 @@
       $("#" + t.getAttribute("aria-controls")).hidden = !on;
     });
     toast.classList.remove("show");
+    atualizarBarra();
     if (guardarNoEndereco) history.replaceState(null, "", "#" + id);
     if (aoAbrir[id]) aoAbrir[id]();
     return true;
@@ -265,6 +252,7 @@
     $(".flow", panel).hidden = true;
     done.hidden = false;
     done.focus();
+    atualizarBarra();
     soltarConfete();
   }
 
@@ -275,6 +263,7 @@
       const panel = botao.closest(".panel");
       $(".done", panel).hidden = true;
       $(".flow", panel).hidden = false;
+      atualizarBarra();
       $("input:not([type=file]), textarea", panel).focus();
     })
   );
@@ -317,106 +306,238 @@
     return invalidar;
   }
 
-  /* ---------- 1. Bebidas ---------- */
-  const itens = []; // { produto, quantidade, observacao, link }
-  const formItem = $("#form-item");
+  /* ---------- 1. Bebidas: loja, catálogo e carrinho ---------- */
+  const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const UNIDADES = {
+    un: "unidade", gf: "garrafa", lt: "lata", pc: "pacote", fd: "fardo", cx: "caixa",
+    tp: "caixinha", vd: "vidro", fr: "frasco", dp: "display",
+  };
+  const POR_PAGINA = 30;
   const formBebidas = $("#form-bebidas");
+  const listaProdutos = $("#lista-produtos");
+  const carrinho = new Map(); // id do produto -> { produto, quantidade }
+  const naTela = new Map();   // id do produto -> produto (o que a lista está mostrando)
+  let lojaAtual = null;
+  let resumoCatalogo = null;  // categorias e data da cópia de preços, por loja
+  let buscaEmCurso = 0;       // descarta respostas de buscas antigas
   let invalidarBebidas = () => {};
 
-  function desenharItens() {
-    const lista = $("#lista-bebidas");
-    lista.textContent = "";
-    itens.forEach((item, indice) => {
-      lista.appendChild(
-        el("li", {}, [
-          el("div", { class: "cart-text" }, [
-            el("strong", { text: item.quantidade + "× " + item.produto }),
-            item.observacao && el("span", { text: item.observacao }),
-            item.link && el("a", { href: item.link, target: "_blank", rel: "noopener", text: "Ver produto" }),
-          ]),
-          el("button", {
-            type: "button",
-            class: "btn-remove",
-            text: "Remover",
-            "aria-label": "Remover " + item.produto + " da lista",
-            onclick: () => {
-              itens.splice(indice, 1);
-              desenharItens();
-            },
-          }),
+  const nomeDaLoja = (id) => (CONFIG.lojas.find((loja) => loja.id === id) || { nome: id }).nome;
+  const precoDe = (produto) =>
+    moeda.format(produto.preco) + (produto.unidade ? " por " + (UNIDADES[produto.unidade] || produto.unidade) : "");
+  const totalDoCarrinho = () =>
+    Array.from(carrinho.values()).reduce((soma, item) => soma + item.produto.preco * item.quantidade, 0);
+  const unidadesNoCarrinho = () => Array.from(carrinho.values()).reduce((soma, item) => soma + item.quantidade, 0);
+
+  function mudarQuantidade(produto, diferenca) {
+    const atual = carrinho.has(produto.id) ? carrinho.get(produto.id).quantidade : 0;
+    const nova = Math.max(0, Math.min(999, atual + diferenca));
+    if (nova) carrinho.set(produto.id, { produto, quantidade: nova });
+    else carrinho.delete(produto.id);
+    desenharControles();
+    desenharCarrinho();
+  }
+
+  // Botões de quantidade: "Adicionar" enquanto o produto não está no carrinho, depois − n +.
+  function controle(produto) {
+    const item = carrinho.get(produto.id);
+    if (!item) {
+      return el("button", {
+        type: "button",
+        class: "btn btn-sm",
+        text: "Adicionar",
+        "aria-label": "Adicionar " + produto.nome + " ao carrinho",
+        onclick: () => mudarQuantidade(produto, 1),
+      });
+    }
+    return el("div", { class: "stepper" }, [
+      el("button", { type: "button", text: "−", "aria-label": "Tirar uma unidade de " + produto.nome, onclick: () => mudarQuantidade(produto, -1) }),
+      el("output", { text: String(item.quantidade), "aria-label": "Quantidade de " + produto.nome }),
+      el("button", { type: "button", text: "+", "aria-label": "Mais uma unidade de " + produto.nome, onclick: () => mudarQuantidade(produto, 1) }),
+    ]);
+  }
+
+  function desenharControles() {
+    $$("li", listaProdutos).forEach((linha) => {
+      const lugar = $(".product-action", linha);
+      lugar.textContent = "";
+      lugar.appendChild(controle(naTela.get(linha.dataset.id)));
+    });
+  }
+
+  function desenharCarrinho() {
+    const area = $("#carrinho");
+    area.textContent = "";
+    CONFIG.lojas.forEach((loja) => {
+      const itens = Array.from(carrinho.values()).filter((item) => item.produto.loja === loja.id);
+      if (!itens.length) return;
+      const subtotal = itens.reduce((soma, item) => soma + item.produto.preco * item.quantidade, 0);
+      area.appendChild(
+        el("section", { class: "cart-store" }, [
+          el("h4", { text: loja.nome }),
+          el("ul", { class: "cart" }, itens.map((item) =>
+            el("li", {}, [
+              el("div", { class: "cart-text" }, [
+                el("strong", { text: item.produto.nome }),
+                el("span", { text: item.quantidade + " × " + precoDe(item.produto) + " = " + moeda.format(item.produto.preco * item.quantidade) }),
+              ]),
+              controle(item.produto),
+            ])
+          )),
+          el("p", { class: "cart-subtotal", text: "Subtotal na " + loja.nome + ": " + moeda.format(subtotal) }),
         ])
       );
     });
-    $("#lista-bebidas-vazia").hidden = itens.length > 0;
-    if (itens.length) erroDoForm(formBebidas, "");
+    const temItens = carrinho.size > 0;
+    $("#carrinho-vazio").hidden = temItens;
+    $("#carrinho-total").hidden = !temItens;
+    $("#carrinho-total strong").textContent = moeda.format(totalDoCarrinho());
+    $("#barra-resumo").textContent = plural(unidadesNoCarrinho(), "bebida", "bebidas") + ", " + moeda.format(totalDoCarrinho());
+    if (temItens) erroDoForm(formBebidas, "");
+    atualizarBarra();
     invalidarBebidas();
   }
 
-  formItem.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const produto = $("#item-produto");
-    const quantidade = $("#item-quantidade");
-    const link = $("#item-link");
-    const numero = Number(quantidade.value);
-
-    let ok = obrigatorio(produto, "Escreva o nome da bebida.");
-    if (!Number.isInteger(numero) || numero < 1 || numero > 999) {
-      ok = marcarErro(quantidade, "Use um número inteiro de 1 a 999.");
-    }
-    const endereco = urlSegura(link.value);
-    if (texto(link) && !endereco) {
-      ok = marcarErro(link, "Esse link não parece válido. Cole o endereço completo ou deixe em branco.");
-    }
-    if (!ok) return focarPrimeiroErro(formItem);
-
-    const observacao = texto($("#item-observacao"));
-    const repetido = itens.find((item) => normalizar(item.produto) === normalizar(texto(produto)));
-    if (repetido) {
-      repetido.quantidade = Math.min(999, repetido.quantidade + numero);
-      repetido.observacao = [repetido.observacao, observacao].filter(Boolean).join("; ").slice(0, 300);
-      repetido.link = repetido.link || endereco;
-      showToast("Esse item já estava na lista: somei as quantidades.");
-    } else {
-      itens.push({ produto: texto(produto), quantidade: numero, observacao, link: endereco });
-    }
-    formItem.reset();
-    desenharItens();
-    produto.focus();
+  // A barra do carrinho acompanha a rolagem só na aba de bebidas, enquanto o formulário está aberto.
+  function atualizarBarra() {
+    $("#barra-carrinho").hidden = !(carrinho.size && !$("#bebidas").hidden && !$("#bebidas .flow").hidden);
+  }
+  $("#ver-carrinho").addEventListener("click", () => {
+    $("#titulo-carrinho").scrollIntoView({ behavior: poucoMovimento ? "auto" : "smooth", block: "start" });
+    $("#titulo-carrinho").focus({ preventScroll: true });
   });
+
+  async function carregarProdutos(reiniciar) {
+    const pedido = ++buscaEmCurso;
+    const estado = $("#catalogo-estado");
+    if (reiniciar) {
+      listaProdutos.textContent = "";
+      naTela.clear();
+      $("#mais-produtos").hidden = true;
+      estado.textContent = "Carregando as bebidas…";
+    }
+    try {
+      const { itens, temMais } = await Dados.listarProdutos({
+        loja: lojaAtual,
+        termo: $("#busca-produto").value,
+        categoria: $("#categoria-produto").value,
+        deslocamento: naTela.size,
+        limite: POR_PAGINA,
+      });
+      if (pedido !== buscaEmCurso) return;
+      itens.forEach((produto) => {
+        produto.preco = Number(produto.preco);
+        naTela.set(produto.id, produto);
+        const endereco = urlSegura(produto.link);
+        const linha = el("li", {}, [
+          el("div", { class: "product-text" }, [
+            el("strong", { text: produto.nome }),
+            el("span", { class: "product-price", text: precoDe(produto) }),
+            endereco && el("a", { href: endereco, target: "_blank", rel: "noopener", text: "Ver na loja" }),
+          ]),
+          el("div", { class: "product-action" }, [controle(produto)]),
+        ]);
+        linha.dataset.id = produto.id;
+        listaProdutos.appendChild(linha);
+      });
+      $("#mais-produtos").hidden = !temMais;
+      estado.textContent = naTela.size
+        ? "Mostrando " + plural(naTela.size, "bebida", "bebidas") + (temMais ? ". Tem mais na lista." : ".")
+        : "Nenhuma bebida encontrada. Tente outra palavra ou outra categoria.";
+    } catch (erro) {
+      if (pedido === buscaEmCurso) estado.textContent = "Não deu para carregar as bebidas. " + erro.message;
+    }
+  }
+
+  async function escolherLoja(id) {
+    lojaAtual = id;
+    const loja = CONFIG.lojas.find((l) => l.id === id);
+    const endereco = urlSegura(loja.url);
+    $("#loja-site").hidden = !endereco;
+    if (endereco) {
+      $("#loja-site").href = endereco;
+      $("#loja-site").textContent = "Abrir o site da " + loja.nome;
+    }
+    $("#catalogo").hidden = false;
+    $("#busca-produto").value = "";
+
+    const seletor = $("#categoria-produto");
+    seletor.textContent = "";
+    seletor.appendChild(el("option", { value: "", text: "Todas as categorias" }));
+    $("#catalogo-data").textContent = "";
+    carregarProdutos(true);
+    try {
+      resumoCatalogo = resumoCatalogo || (await Dados.resumoCatalogo());
+    } catch (erro) {
+      return; // sem o resumo, a lista funciona do mesmo jeito, só sem o filtro de categoria
+    }
+    if (lojaAtual !== id) return;
+    const daLoja = resumoCatalogo.filter((grupo) => grupo.loja === id);
+    daLoja
+      .sort((a, b) => a.categoria.localeCompare(b.categoria, "pt-BR"))
+      .forEach((grupo) => seletor.appendChild(el("option", { value: grupo.categoria, text: grupo.categoria + " (" + grupo.quantidade + ")" })));
+    const copia = daLoja.map((grupo) => grupo.atualizado_em).filter(Boolean).sort().pop();
+    $("#catalogo-data").textContent =
+      "Preços copiados do site da loja" +
+      (copia ? " em " + new Date(copia).toLocaleDateString("pt-BR") : "") +
+      ". Eles podem mudar até o dia da compra.";
+  }
+
+  CONFIG.lojas.forEach((loja) => {
+    $("#escolha-loja").appendChild(
+      el("label", { class: "choice-option" }, [
+        el("input", { type: "radio", name: "loja", value: loja.id, onchange: () => escolherLoja(loja.id) }),
+        el("span", { text: loja.nome }),
+      ])
+    );
+  });
+
+  let esperaBusca;
+  $("#busca-produto").addEventListener("input", () => {
+    clearTimeout(esperaBusca);
+    esperaBusca = setTimeout(() => carregarProdutos(true), 300);
+  });
+  $("#categoria-produto").addEventListener("change", () => carregarProdutos(true));
+  $("#mais-produtos").addEventListener("click", () => carregarProdutos(false));
 
   invalidarBebidas = ligarEnvio(
     formBebidas,
     "bebidas",
     () => {
       const nome = $("#bebidas-nome");
-      if (!itens.length) {
-        erroDoForm(formBebidas, "Adicione pelo menos uma bebida antes de enviar.");
-        $("#item-produto").focus();
+      if (!carrinho.size) {
+        erroDoForm(formBebidas, "Adicione pelo menos uma bebida ao carrinho antes de enviar.");
+        $("#escolha-loja input").focus();
         return null;
       }
-      if (!obrigatorio(nome, "Diga seu nome para o organizador saber de quem é a lista.")) return null;
+      if (!obrigatorio(nome, "Diga seu nome para o organizador saber de quem é o pedido.")) return null;
       const envio = Dados.novoId();
+      const observacao = texto($("#bebidas-observacao")) || null;
       return {
-        linhas: itens.map((item) => ({
+        linhas: Array.from(carrinho.values()).map((item) => ({
           id: Dados.novoId(),
           envio_id: envio,
           nome_pessoa: texto(nome),
-          produto: item.produto,
+          loja: item.produto.loja,
+          produto_id: item.produto.id,
+          produto: item.produto.nome,
           quantidade: item.quantidade,
-          observacao: item.observacao || null,
-          link: item.link || null,
+          preco_unitario: item.produto.preco,
+          link: urlSegura(item.produto.link),
+          observacao,
         })),
         mensagem:
-          plural(itens.length, "item foi", "itens foram") +
-          " para a lista do organizador. Ele junta tudo e cuida da compra.",
+          plural(unidadesNoCarrinho(), "bebida", "bebidas") + ", " + moeda.format(totalDoCarrinho()) +
+          " no total. O pedido foi para o organizador, que junta tudo e cuida da compra.",
       };
     },
     () => {
-      itens.length = 0;
-      desenharItens();
+      carrinho.clear();
+      desenharControles();
+      desenharCarrinho();
     }
   );
-  desenharItens();
+  desenharCarrinho();
 
   /* ---------- 2. Presença e convidados ---------- */
   const formPresenca = $("#form-presenca");

@@ -61,45 +61,48 @@
     <!-- ========== 1. BEBIDAS ========== -->
     <section class="panel cor-amarelo" id="bebidas" role="tabpanel" aria-labelledby="tab-bebidas" tabindex="0">
       <h2>Bebidas</h2>
-      <p class="panel-lead">Dá uma olhada nas lojas, monta sua lista e envia. O organizador junta os pedidos de todo mundo e faz uma compra só.</p>
-
-      <h3>Onde consultar</h3>
-      <ul class="stores" id="lojas"></ul>
+      <p class="panel-lead">Escolhe a loja, coloca as bebidas no carrinho e envia. O organizador junta os pedidos de todo mundo e faz uma compra só.</p>
 
       <div class="flow">
-        <h3>Monte sua lista</h3>
-        <form id="form-item" novalidate>
-          <div class="field">
-            <label for="item-produto">Nome do produto</label>
-            <input id="item-produto" name="produto" type="text" maxlength="120" required autocomplete="off" placeholder="Ex.: espumante brut 750 ml">
+        <fieldset class="field choice" id="escolha-loja">
+          <legend>De qual loja você quer pedir?</legend>
+        </fieldset>
+
+        <div id="catalogo" hidden>
+          <p class="store-link"><a id="loja-site" target="_blank" rel="noopener"></a></p>
+          <div class="catalog-tools">
+            <div class="field">
+              <label for="busca-produto">Buscar bebida</label>
+              <input id="busca-produto" type="search" autocomplete="off" placeholder="Ex.: heineken, vodka, guaraná">
+            </div>
+            <div class="field">
+              <label for="categoria-produto">Categoria</label>
+              <select id="categoria-produto"></select>
+            </div>
           </div>
-          <div class="field field-sm">
-            <label for="item-quantidade">Quantidade</label>
-            <input id="item-quantidade" name="quantidade" type="number" inputmode="numeric" min="1" max="999" value="1" required>
-          </div>
-          <div class="field">
-            <label for="item-observacao">Observação <span class="optional">(opcional)</span></label>
-            <input id="item-observacao" name="observacao" type="text" maxlength="300" autocomplete="off" placeholder="Ex.: bem gelada, qualquer marca">
-          </div>
-          <div class="field">
-            <label for="item-link">Link do produto <span class="optional">(opcional)</span></label>
-            <input id="item-link" name="link" type="url" inputmode="url" maxlength="500" autocomplete="off" placeholder="https://">
-          </div>
-          <button type="submit" class="btn btn-ghost btn-block">Adicionar à lista</button>
-        </form>
+          <p class="count" id="catalogo-estado" role="status"></p>
+          <ul class="products" id="lista-produtos" aria-label="Bebidas da loja"></ul>
+          <button type="button" class="btn btn-ghost btn-block" id="mais-produtos" hidden>Mostrar mais</button>
+          <p class="hint" id="catalogo-data"></p>
+        </div>
 
         <form id="form-bebidas" novalidate>
-          <h3 id="titulo-lista-bebidas">Sua lista</h3>
-          <ul class="cart" id="lista-bebidas" aria-labelledby="titulo-lista-bebidas"></ul>
-          <p class="empty" id="lista-bebidas-vazia">Sua lista está vazia. Adicione a primeira bebida aí em cima.</p>
+          <h3 id="titulo-carrinho" tabindex="-1">Seu carrinho</h3>
+          <div id="carrinho"></div>
+          <p class="empty" id="carrinho-vazio">Seu carrinho está vazio. Escolha uma loja e adicione as bebidas.</p>
+          <p class="cart-total" id="carrinho-total" hidden><span>Total</span><strong></strong></p>
 
           <div class="field">
             <label for="bebidas-nome">Seu nome</label>
             <input id="bebidas-nome" name="nome" type="text" maxlength="80" required autocomplete="name">
           </div>
+          <div class="field">
+            <label for="bebidas-observacao">Observação <span class="optional">(opcional)</span></label>
+            <input id="bebidas-observacao" name="observacao" type="text" maxlength="300" autocomplete="off" placeholder="Ex.: se faltar, pode trocar por outra marca">
+          </div>
           <p class="form-error" role="alert" hidden></p>
           <button type="submit" class="btn btn-lg btn-block">Enviar bebidas</button>
-          <p class="hint">Enviar não compra nada: só manda sua lista para o organizador.</p>
+          <p class="hint">Enviar não compra nada: só manda seu pedido para o organizador.</p>
         </form>
       </div>
 
@@ -264,6 +267,11 @@
     <p>Ano Novo das Imolas</p>
     <a href="admin.html">Área do organizador</a>
   </footer>
+
+  <div class="cart-bar" id="barra-carrinho" hidden>
+    <span id="barra-resumo"></span>
+    <button type="button" class="btn btn-sm" id="ver-carrinho">Ver carrinho</button>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

@@ -24,9 +24,10 @@
   const normalizar = (texto) =>
     String(texto).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
   const dataHora = (iso) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-  const unicos = (lista) => Array.from(new Set(lista.filter(Boolean)));
   const ehLink = (texto) => /^https?:\/\/\S+$/.test(texto);
   const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+  const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const nomeDaLoja = (id) => (CONFIG.lojas.find((loja) => loja.id === id) || { nome: id }).nome;
 
   /* ---------- O que cada aba mostra ----------
      montar(registros, filtro) devolve { colunas, linhas, resumo? };
@@ -36,29 +37,61 @@
       titulo: "Bebidas",
       tabela: "bebidas",
       cor: "cor-amarelo",
-      filtros: [["consolidada", "Lista consolidada"], ["itens", "Item por item"]],
+      filtros: [["compra", "Lista de compra"], ["pessoas", "Total por pessoa"], ["itens", "Item por item"]],
       montar(registros, filtro) {
+        const subtotal = (r) => r.quantidade * Number(r.preco_unitario);
+        const total = registros.reduce((soma, r) => soma + subtotal(r), 0);
+        const porLoja = CONFIG.lojas
+          .map((loja) => [loja.nome, registros.filter((r) => r.loja === loja.id).reduce((soma, r) => soma + subtotal(r), 0)])
+          .filter(([, valor]) => valor > 0)
+          .map(([nome, valor]) => nome + " " + moeda.format(valor));
+        const resumo = "Total " + moeda.format(total) + (porLoja.length > 1 ? " (" + porLoja.join(" + ") + ")" : "");
+
         if (filtro === "itens") {
           return {
-            colunas: ["Produto", "Quantidade", "Quem pediu", "Observação", "Link", "Enviado em"],
-            linhas: registros.map((r) => [r.produto, r.quantidade, r.nome_pessoa, r.observacao, r.link, dataHora(r.criado_em)]),
+            colunas: ["Loja", "Produto", "Quantidade", "Preço unitário", "Subtotal", "Quem pediu", "Observação", "Enviado em"],
+            linhas: registros.map((r) => [
+              nomeDaLoja(r.loja), r.produto, r.quantidade, moeda.format(r.preco_unitario), moeda.format(subtotal(r)),
+              r.nome_pessoa, r.observacao, dataHora(r.criado_em),
+            ]),
+            resumo,
           };
         }
+
+        if (filtro === "pessoas") {
+          const pessoas = new Map();
+          registros.forEach((r) => {
+            const chave = normalizar(r.nome_pessoa);
+            if (!pessoas.has(chave)) pessoas.set(chave, { nome: r.nome_pessoa, unidades: 0, total: 0 });
+            pessoas.get(chave).unidades += r.quantidade;
+            pessoas.get(chave).total += subtotal(r);
+          });
+          return {
+            colunas: ["Pessoa", "Bebidas", "Total"],
+            linhas: Array.from(pessoas.values())
+              .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+              .map((p) => [p.nome, p.unidades, moeda.format(p.total)]),
+            resumo,
+          };
+        }
+
+        // Lista de compra: um produto por linha, somando os pedidos de todo mundo.
         const grupos = new Map();
         registros.forEach((r) => {
-          const chave = normalizar(r.produto);
-          if (!grupos.has(chave)) grupos.set(chave, { produto: r.produto, total: 0, pedidos: [], observacoes: [], links: [] });
+          const chave = r.loja + "|" + (r.produto_id || normalizar(r.produto));
+          if (!grupos.has(chave)) grupos.set(chave, { loja: r.loja, produto: r.produto, preco: r.preco_unitario, link: r.link, quantidade: 0, subtotal: 0, pedidos: [] });
           const grupo = grupos.get(chave);
-          grupo.total += r.quantidade;
+          grupo.quantidade += r.quantidade;
+          grupo.subtotal += subtotal(r);
           grupo.pedidos.push(r.nome_pessoa + " (" + r.quantidade + ")");
-          grupo.observacoes.push(r.observacao);
-          grupo.links.push(r.link);
         });
-        const lista = Array.from(grupos.values()).sort((a, b) => a.produto.localeCompare(b.produto, "pt-BR"));
+        const lista = Array.from(grupos.values()).sort(
+          (a, b) => nomeDaLoja(a.loja).localeCompare(nomeDaLoja(b.loja), "pt-BR") || a.produto.localeCompare(b.produto, "pt-BR")
+        );
         return {
-          colunas: ["Produto", "Total", "Quem pediu", "Observações", "Links"],
-          linhas: lista.map((g) => [g.produto, g.total, g.pedidos.join(", "), unicos(g.observacoes).join("; "), unicos(g.links).join(" ")]),
-          resumo: plural(lista.reduce((soma, g) => soma + g.total, 0), "unidade", "unidades") + " no total",
+          colunas: ["Loja", "Produto", "Quantidade", "Preço unitário", "Subtotal", "Quem pediu", "Link"],
+          linhas: lista.map((g) => [nomeDaLoja(g.loja), g.produto, g.quantidade, moeda.format(g.preco), moeda.format(g.subtotal), g.pedidos.join(", "), g.link]),
+          resumo: plural(lista.reduce((soma, g) => soma + g.quantidade, 0), "unidade", "unidades") + ". " + resumo,
         };
       },
     },
