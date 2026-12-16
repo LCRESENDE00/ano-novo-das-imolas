@@ -20,6 +20,24 @@ const CONFIG = {
     { id: "mamae", nome: "Mamãe Bebidas", url: "https://mamaebebidas.com.br/" },
   ],
 
+  /* ---------- Fotos e vídeos da turma espalhados pelo site ----------
+     "onde" diz em que parte cada um aparece: "mural" (faixa logo abaixo do topo) ou o id de uma seção
+     (bebidas, presenca, comidas, fotos, sugestoes, premiacao, pagamento). Lista vazia tira tudo.
+     Só entra aqui imagem de quem topou aparecer: o site é aberto na internet. */
+  turma: [
+    { arquivo: "fotos/turma-balada.jpg", descricao: "A turma reunida na balada", onde: "mural" },
+    { arquivo: "fotos/turma-video-rua.mp4", descricao: "Vídeo da turma em uma festa de rua", onde: "mural" },
+    { arquivo: "fotos/turma-cantando.jpg", descricao: "Dois amigos cantando juntos em uma festa", onde: "mural" },
+    { arquivo: "fotos/turma-beijo.jpg", descricao: "Dois amigos se beijando", onde: "mural" },
+    { arquivo: "fotos/turma-short.jpg", descricao: "Amigo dançando de short verde estampado", onde: "mural" },
+    { arquivo: "fotos/turma-video-cozinha.mp4", descricao: "Vídeo de um amigo bebendo de uma garrafa roxa na cozinha", onde: "bebidas" },
+    { arquivo: "fotos/turma-maquiagem.jpg", descricao: "Amigo de peruca loira e maquiagem mostrando uma foto no celular", onde: "presenca" },
+    { arquivo: "fotos/turma-mordida.jpg", descricao: "Um amigo fingindo morder o outro", onde: "comidas" },
+    { arquivo: "fotos/turma-mascara.jpg", descricao: "Amigo de máscara e boina fazendo sinal de positivo ao lado de uma cabeça de monstro laranja", onde: "fotos" },
+    { arquivo: "fotos/turma-olhar.jpg", descricao: "Amigo de boné olhando de lado, com a legenda Girl KKKK", onde: "sugestoes" },
+    { arquivo: "fotos/turma-peruca.jpg", descricao: "Amigo de peruca loira e maquiagem, com a legenda saudades de ser Ana", onde: "premiacao" },
+  ],
+
   /* ---------- Pagamento por Pix ---------- */
   pagamento: {
     taxa: 15,                                                 // em reais, por pessoa; 0 esconde o aviso da taxa

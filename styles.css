@@ -166,6 +166,32 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .party-info dd { font-size: 17px; font-weight: 600; }
 .party-note { max-width: 400px; margin: -12px auto 24px; font-weight: 600; }
 
+/* ---------- Fotos e vídeos da turma ---------- */
+.polaroid {
+  margin: 0; padding: 6px;
+  background: #fff;
+  border: 3px solid var(--tinta); border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--cor);
+}
+.polaroid img, .polaroid video { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; }
+
+.mural { margin-bottom: 20px; }
+.mural-list {
+  display: flex; gap: 16px; padding: 10px 6px 18px;
+  overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+}
+.mural-list li { flex: 0 0 150px; scroll-snap-align: center; }
+.mural-list li:nth-child(odd) .polaroid { transform: rotate(-2.5deg); }
+.mural-list li:nth-child(even) .polaroid { transform: rotate(2deg); }
+.mural-list li:nth-child(5n + 1) { --cor: var(--amarelo); }
+.mural-list li:nth-child(5n + 2) { --cor: var(--rosa); }
+.mural-list li:nth-child(5n + 3) { --cor: var(--verde); }
+.mural-list li:nth-child(5n + 4) { --cor: var(--azul); }
+.mural-list li:nth-child(5n + 5) { --cor: var(--laranja); }
+
+.panel-photo { float: right; width: 104px; margin: 0 0 12px 14px; transform: rotate(3deg); }
+.panel-photo ~ :not(.panel-lead) { clear: both; }
+
 /* ---------- Abas ---------- */
 .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
 .tab {
@@ -449,6 +475,10 @@ body:has(.cart-bar:not([hidden])) .toast { bottom: 92px; }
   .party-info { grid-template-columns: 1fr 1fr; max-width: 560px; }
   .party-fee { grid-column: 1 / -1; }
   .party-note { max-width: 560px; }
+
+  .mural-list { flex-wrap: wrap; justify-content: center; overflow: visible; }
+  .mural-list li { flex-basis: 122px; }
+  .panel-photo { width: 150px; margin-left: 24px; }
 
   .tabs { grid-template-columns: repeat(6, 1fr); position: sticky; top: 0; z-index: 20; padding: 10px 0; background: var(--noite); }
   .panel { padding: 32px 36px 36px; }

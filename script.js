@@ -50,6 +50,29 @@
     $("#festa-recado").hidden = false;
   }
 
+  /* ---------- Fotos e vídeos da turma ---------- */
+  // Vídeo entra mudo e em repetição, como um GIF; com "reduzir movimento" ligado, só toca se a pessoa apertar.
+  function midiaDaTurma(item) {
+    if (!/\.mp4$/i.test(item.arquivo)) return el("img", { src: item.arquivo, alt: item.descricao, loading: "lazy" });
+    const parado = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const video = el("video", { src: item.arquivo, loop: true, muted: true, playsInline: true, autoplay: !parado, controls: parado, preload: "metadata", "aria-label": item.descricao });
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    return video;
+  }
+  (CONFIG.turma || []).forEach((item) => {
+    const moldura = el("figure", { class: "polaroid" }, [midiaDaTurma(item)]);
+    if (item.onde === "mural") {
+      $("#mural-lista").appendChild(el("li", {}, [moldura]));
+      $("#mural").hidden = false;
+      return;
+    }
+    const titulo = document.querySelector("#" + item.onde + " > h2");
+    if (!titulo) return;
+    moldura.classList.add("panel-photo");
+    titulo.after(moldura);
+  });
+
   /* ---------- Pagamento: taxa e Pix ---------- */
   // Lê um campo do código Pix, que é uma sequência de "id + tamanho + valor".
   function campoPix(codigo, id) {

@@ -23,6 +23,7 @@ Site da festa de Ano Novo: os convidados confirmam presença, dizem o que vão l
 | `dados.js` | Conversa com o banco (ou guarda no aparelho, no modo demonstração) |
 | `styles.css` | Visual das duas páginas |
 | `pix-qrcode.svg` | QR code do Pix configurado em `config.js` |
+| `fotos/` | Fotos e vídeos da turma listados em `config.js` |
 | `supabase/schema.sql` | Tabelas e regras de acesso do banco |
 
 ## Personalizar
@@ -32,8 +33,9 @@ Edite `config.js`:
 1. **Festa** — `festa.data`, `festa.horario`, `festa.local` e `festa.recado`. Campo vazio aparece como "A confirmar".
 2. **Lojas** — `lojas`, com `id`, nome e endereço de cada uma. O `id` liga a loja aos produtos do catálogo.
 3. **Pagamento** — `pagamento.taxa` (valor por pessoa; 0 esconde o aviso), `pagamento.taxaPara` e `pagamento.pixCopiaECola` (código gerado no app do banco; vazio esconde a seção). O nome de quem recebe é lido do próprio código. Ao trocar o código, gere de novo o `pix-qrcode.svg`.
-4. **Premiação** — `premiacao.comoFunciona` (como a escolha será feita) e `premiacao.vencedores` (três nomes; vazio aparece como "A revelar").
-5. **Cores** — variáveis no início de `styles.css` (`--amarelo`, `--rosa` etc.).
+4. **Fotos e vídeos da turma** — `turma`, com o arquivo (pasta `fotos/`), uma descrição e onde aparece: `mural` (faixa abaixo do topo) ou o id de uma seção. Só coloque imagem de quem topou aparecer, porque o site é aberto.
+5. **Premiação** — `premiacao.comoFunciona` (como a escolha será feita) e `premiacao.vencedores` (três nomes; vazio aparece como "A revelar").
+6. **Cores** — variáveis no início de `styles.css` (`--amarelo`, `--rosa` etc.).
 
 ## Banco de dados e acesso do organizador
 
