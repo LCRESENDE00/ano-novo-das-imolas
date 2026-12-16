@@ -264,3 +264,16 @@ revoke all on function public.festa_conferir_telefones() from public, anon, auth
 drop trigger if exists festa_presencas_telefones on public.festa_presencas;
 create trigger festa_presencas_telefones before insert on public.festa_presencas
   for each row execute function public.festa_conferir_telefones();
+
+-- ---------- Lista pública de quem vai: só nomes, nada de telefone ----------
+create or replace function public.festa_confirmados()
+returns table (nome text, convidado_de text)
+language sql stable security definer set search_path = '' as $$
+  select p.nome, null::text from public.festa_presencas p where p.vai
+  union all
+  select c->>'nome', p.nome
+  from public.festa_presencas p, jsonb_array_elements(p.convidados) c
+  where p.vai and coalesce(c->>'nome', '') <> ''
+$$;
+revoke all on function public.festa_confirmados() from public;
+grant execute on function public.festa_confirmados() to anon, authenticated;
