@@ -278,3 +278,43 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.festa_confirmados() from public;
 grant execute on function public.festa_confirmados() to anon, authenticated;
+
+-- ---------- Comprovantes de Pix: o convidado envia, só o organizador vê ----------
+create table if not exists public.festa_comprovantes (
+  id uuid primary key,
+  nome text not null check (char_length(nome) between 1 and 80),
+  telefone text not null check (char_length(telefone) between 10 and 20),
+  caminho text not null check (char_length(caminho) <= 200),
+  tipo text not null check (tipo in ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')),
+  observacao text check (char_length(observacao) <= 300),
+  criado_em timestamptz not null default now()
+);
+alter table public.festa_comprovantes enable row level security;
+revoke all on public.festa_comprovantes from anon, authenticated;
+grant insert on public.festa_comprovantes to anon, authenticated;
+grant select, delete on public.festa_comprovantes to authenticated;
+drop policy if exists "convidado envia comprovante" on public.festa_comprovantes;
+create policy "convidado envia comprovante" on public.festa_comprovantes
+  for insert to anon, authenticated with check (true);
+drop policy if exists "admin le comprovantes" on public.festa_comprovantes;
+create policy "admin le comprovantes" on public.festa_comprovantes
+  for select to authenticated using (public.festa_eh_admin());
+drop policy if exists "admin apaga comprovantes" on public.festa_comprovantes;
+create policy "admin apaga comprovantes" on public.festa_comprovantes
+  for delete to authenticated using (public.festa_eh_admin());
+
+-- Bucket PRIVADO: o arquivo só abre com a sessão do organizador.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('comprovantes-ano-novo', 'comprovantes-ano-novo', false, 10485760,
+        array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "imolas: convidado envia comprovante" on storage.objects;
+create policy "imolas: convidado envia comprovante" on storage.objects
+  for insert to anon, authenticated with check (bucket_id = 'comprovantes-ano-novo');
+drop policy if exists "imolas: admin ve comprovante" on storage.objects;
+create policy "imolas: admin ve comprovante" on storage.objects
+  for select to authenticated using (bucket_id = 'comprovantes-ano-novo' and public.festa_eh_admin());
+drop policy if exists "imolas: admin remove comprovante" on storage.objects;
+create policy "imolas: admin remove comprovante" on storage.objects
+  for delete to authenticated using (bucket_id = 'comprovantes-ano-novo' and public.festa_eh_admin());
