@@ -257,12 +257,12 @@ const Dados = (function () {
     const guardados = ler("produtos", "null");
     if (guardados) return guardados;
     const exemplos = [
-      ["slap", "Refrigerante de exemplo 2 l", 9.5, "Refrigerantes", "gf"],
-      ["slap", "Água mineral de exemplo 1,5 l", 3.2, "Águas", "gf"],
-      ["slap", "Vodka de exemplo 1 l", 39.9, "Destilados", "gf"],
-      ["mamae", "Cerveja pilsen de exemplo 473 ml", 6.3, "Cervejas", null],
-      ["mamae", "Cerveja IPA de exemplo 600 ml", 23.9, "Cervejas", null],
-      ["mamae", "Espumante de exemplo 750 ml", 59.9, "Vinhos e espumantes", null],
+      ["verdemar", "Refrigerante de exemplo 2 l", 9.5, "Refrigerantes", "un"],
+      ["verdemar", "Água mineral de exemplo 1,5 l", 3.2, "Águas", "un"],
+      ["verdemar", "Vodka de exemplo 1 l", 39.9, "Destilados", "un"],
+      ["verdemar", "Cerveja pilsen de exemplo 473 ml", 6.3, "Cervejas", "un"],
+      ["verdemar", "Cerveja IPA de exemplo 600 ml", 23.9, "Cervejas", "un"],
+      ["verdemar", "Espumante de exemplo 750 ml", 59.9, "Vinhos e espumantes", "un"],
     ];
     return exemplos.map(([loja, nome, preco, categoria, unidade], i) => ({
       id: loja + ":exemplo-" + i, loja, nome, preco, categoria, unidade, link: null,

@@ -562,6 +562,11 @@
       ])
     );
   });
+  // Com uma loja só, não há o que escolher: o catálogo já abre.
+  if (CONFIG.lojas.length === 1) {
+    $("#escolha-loja").hidden = true;
+    escolherLoja(CONFIG.lojas[0].id);
+  }
 
   let esperaBusca;
   $("#busca-produto").addEventListener("input", () => {
@@ -578,7 +583,7 @@
       const nome = $("#bebidas-nome");
       if (!carrinho.size) {
         erroDoForm(formBebidas, "Adicione pelo menos uma bebida ao carrinho antes de enviar.");
-        $("#escolha-loja input").focus();
+        (CONFIG.lojas.length === 1 ? $("#busca-produto") : $("#escolha-loja input")).focus();
         return null;
       }
       if (!obrigatorio(nome, "Diga seu nome para o organizador saber de quem é o pedido.")) return null;

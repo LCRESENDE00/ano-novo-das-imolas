@@ -16,8 +16,7 @@ const CONFIG = {
   /* ---------- Bebidas: lojas do catálogo ----------
      O "id" liga a loja aos produtos copiados para o banco (tabela festa_produtos). */
   lojas: [
-    { id: "slap", nome: "Slap Comercial", url: "https://www.slapcomercial.com.br/" },
-    { id: "mamae", nome: "Mamãe Bebidas", url: "https://mamaebebidas.com.br/" },
+    { id: "verdemar", nome: "Verdemar", url: "https://www.loja.verdemaratevoce.com.br/" },
   ],
 
   /* ---------- Fotos e vídeos da turma espalhados pelo site ----------
