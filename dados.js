@@ -132,6 +132,12 @@ const Dados = (function () {
       exigirOk(resposta);
     },
 
+    // Só os nomes de quem vai e dos convidados; telefones ficam no banco.
+    async listarConfirmados() {
+      const resposta = await pedir("/rest/v1/rpc/festa_confirmados", { metodo: "POST", corpo: "{}", tipo: "application/json" });
+      return exigirOk(resposta).json();
+    },
+
     async listar(tabela, { apenasAprovadas = false, admin = false } = {}) {
       const filtro = apenasAprovadas ? "&aprovada=eq.true" : "";
       const resposta = await pedir(rest(tabela) + "?select=*&order=criado_em.desc" + filtro, { admin });
@@ -282,6 +288,12 @@ const Dados = (function () {
         .filter((linha) => !ids.has(linha.id))
         .forEach((linha) => atuais.unshift({ ...linha, criado_em: new Date().toISOString() }));
       gravar(tabela, atuais);
+    },
+    async listarConfirmados() {
+      return ler("presencas", "[]").filter((r) => r.vai).flatMap((r) => [
+        { nome: r.nome, convidado_de: null },
+        ...(r.convidados || []).filter((c) => c.nome).map((c) => ({ nome: c.nome, convidado_de: r.nome })),
+      ]);
     },
     async listar(tabela, { apenasAprovadas = false } = {}) {
       const linhas = ler(tabela, "[]");

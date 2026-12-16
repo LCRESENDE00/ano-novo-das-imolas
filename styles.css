@@ -204,6 +204,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .tab span { font-size: 20px; line-height: 1.2; }
 .tab:hover { border-color: #fff; }
+/* No celular são 3 por linha; a sétima aba ocupa a última linha inteira. */
+.tabs .tab:nth-child(7) { grid-column: 1 / -1; flex-direction: row; gap: 8px; min-height: 52px; }
 .tab[aria-selected="true"] {
   background: var(--cor); color: var(--tinta);
   border: 3px solid var(--tinta);
@@ -364,6 +366,20 @@ body:has(.cart-bar:not([hidden])) .toast { bottom: 92px; }
 #adicionar-convidado { margin-bottom: 20px; }
 .consent .check + .check { margin-top: 10px; }
 
+/* ---------- Quem vai ---------- */
+.going-total { margin: 0 0 14px; font-size: 18px; font-weight: 800; }
+.going-list { display: grid; gap: 8px; margin-bottom: 20px; }
+.going-list li {
+  display: grid; gap: 2px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--cor) 16%, #fff);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.going-list strong { font-size: 16px; }
+.going-list small { font-size: 13px; color: var(--tinta-2); font-weight: 600; }
+@media (min-width: 720px) { .going-list { grid-template-columns: repeat(2, 1fr); } }
+
 /* ---------- Comidas ---------- */
 .food-list li {
   display: grid; gap: 2px;
@@ -483,7 +499,8 @@ body:has(.cart-bar:not([hidden])) .toast { bottom: 92px; }
   .mural-list li { flex-basis: 122px; }
   .panel-photo { width: 150px; margin-left: 24px; }
 
-  .tabs { grid-template-columns: repeat(6, 1fr); position: sticky; top: 0; z-index: 20; padding: 10px 0; background: var(--noite); }
+  .tabs .tab:nth-child(7) { grid-column: auto; flex-direction: column; gap: 2px; min-height: 64px; }
+  .tabs { grid-template-columns: repeat(7, 1fr); position: sticky; top: 0; z-index: 20; padding: 10px 0; background: var(--noite); }
   .panel { padding: 32px 36px 36px; }
   .panel h2 { font-size: 34px; }
 

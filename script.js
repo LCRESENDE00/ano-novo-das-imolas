@@ -734,6 +734,35 @@
     }
   );
 
+  /* ---------- Quem vai ---------- */
+  async function carregarQuemVai() {
+    const lista = $("#lista-quem-vai");
+    const estado = $("#quem-vai-estado");
+    const total = $("#quem-vai-total");
+    try {
+      const pessoas = await Dados.listarConfirmados();
+      lista.textContent = "";
+      pessoas
+        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+        .forEach((p) => {
+          lista.appendChild(
+            el("li", {}, [
+              el("strong", { text: p.nome }),
+              p.convidado_de && el("small", { text: "Convidado de " + p.convidado_de }),
+            ])
+          );
+        });
+      total.textContent = plural(pessoas.length, "pessoa confirmada", "pessoas confirmadas");
+      total.hidden = pessoas.length === 0;
+      estado.textContent = "Ninguém confirmou ainda. Seja o primeiro!";
+      estado.hidden = pessoas.length > 0;
+    } catch (erro) {
+      estado.textContent = "Não deu para carregar a lista. " + erro.message;
+      estado.hidden = false;
+    }
+  }
+  aoAbrir["quem-vai"] = carregarQuemVai;
+
   /* ---------- 3. Comidas ---------- */
   let comidas = [];
 

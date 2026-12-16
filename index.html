@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -58,6 +58,7 @@
     <div class="tabs" role="tablist" aria-label="Seções da festa">
       <button class="tab cor-amarelo" role="tab" id="tab-bebidas" aria-controls="bebidas" aria-selected="true"><span aria-hidden="true">🍾</span>Bebidas</button>
       <button class="tab cor-rosa" role="tab" id="tab-presenca" aria-controls="presenca" aria-selected="false" tabindex="-1"><span aria-hidden="true">🙋</span>Presença</button>
+      <button class="tab cor-rosa" role="tab" id="tab-quem-vai" aria-controls="quem-vai" aria-selected="false" tabindex="-1"><span aria-hidden="true">🥳</span>Quem vai</button>
       <button class="tab cor-verde" role="tab" id="tab-comidas" aria-controls="comidas" aria-selected="false" tabindex="-1"><span aria-hidden="true">🍲</span>Comidas</button>
       <button class="tab cor-azul" role="tab" id="tab-fotos" aria-controls="fotos" aria-selected="false" tabindex="-1"><span aria-hidden="true">📸</span>Fotos</button>
       <button class="tab cor-laranja" role="tab" id="tab-sugestoes" aria-controls="sugestoes" aria-selected="false" tabindex="-1"><span aria-hidden="true">💡</span>Sugestões</button>
@@ -136,7 +137,7 @@
           <div class="field">
             <label for="presenca-fone">Seu telefone com DDD</label>
             <input id="presenca-fone" name="telefone" type="tel" inputmode="tel" maxlength="20" required autocomplete="tel-national" placeholder="(31) 99999-8888">
-            <p class="hint">Cada telefone entra na lista uma vez só, para ninguém ficar repetido. Só o organizador vê os números.</p>
+            <p class="hint">Cada telefone entra na lista uma vez só, para ninguém ficar repetido. Só o organizador vê os números. Seu nome e o dos seus convidados aparecem na aba Quem vai.</p>
           </div>
           <div class="field consent">
             <label class="check"><input id="presenca-grupo" type="checkbox"><span>Pode me adicionar ao grupo de WhatsApp da festa.</span></label>
@@ -165,6 +166,16 @@
         <p class="done-text"></p>
         <button type="button" class="btn btn-ghost" data-again>Enviar outra resposta</button>
       </div>
+    </section>
+
+    <!-- ========== QUEM VAI ========== -->
+    <section class="panel cor-rosa" id="quem-vai" role="tabpanel" aria-labelledby="tab-quem-vai" tabindex="0" hidden>
+      <h2>Quem vai</h2>
+      <p class="panel-lead">Todo mundo que já confirmou presença, com os convidados de cada um. Aparecem só os nomes.</p>
+      <p class="going-total" id="quem-vai-total" role="status" hidden></p>
+      <p class="empty" id="quem-vai-estado" role="status">Carregando a lista…</p>
+      <ul class="going-list" id="lista-quem-vai" aria-label="Pessoas confirmadas"></ul>
+      <a href="#presenca" class="btn btn-ghost btn-block">Confirmar minha presença</a>
     </section>
 
     <!-- ========== 3. COMIDAS ========== -->
@@ -315,8 +326,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=9"></script>
-  <script src="dados.js?v=9"></script>
-  <script src="script.js?v=9"></script>
+  <script src="config.js?v=10"></script>
+  <script src="dados.js?v=10"></script>
+  <script src="script.js?v=10"></script>
 </body>
 </html>
