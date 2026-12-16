@@ -50,7 +50,7 @@ const CONFIG = {
 
   /* ---------- Premiação das 3 Pessoas do Ano ---------- */
   premiacao: {
-    comoFunciona: "",              // como a escolha será feita (texto livre)
+    comoFunciona: "As 3 Pessoas do Ano serão escolhidas por voto.", // como a escolha será feita (texto livre)
     vencedores: ["", "", ""],      // preencha quando os campeões forem definidos
   },
 
