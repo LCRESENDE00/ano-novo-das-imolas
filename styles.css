@@ -180,7 +180,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: flex; gap: 16px; padding: 10px 6px 18px;
   overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
 }
-.mural-list li { flex: 0 0 150px; scroll-snap-align: center; }
+/* No celular cabem duas e aparece um pedaço da terceira, para mostrar que a faixa desliza. */
+.mural-list li { flex: 0 0 min(40%, 150px); scroll-snap-align: center; }
 .mural-list li:nth-child(odd) .polaroid { transform: rotate(-2.5deg); }
 .mural-list li:nth-child(even) .polaroid { transform: rotate(2deg); }
 .mural-list li:nth-child(5n + 1) { --cor: var(--amarelo); }

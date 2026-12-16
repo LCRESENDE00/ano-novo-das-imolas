@@ -52,12 +52,14 @@
 
   /* ---------- Fotos e vídeos da turma ---------- */
   // Vídeo entra mudo e em repetição, como um GIF; com "reduzir movimento" ligado, só toca se a pessoa apertar.
+  // A capa (mesmo nome do vídeo, em .jpg) aparece quando o celular não deixa o vídeo tocar sozinho; um toque faz tocar.
   function midiaDaTurma(item) {
-    if (!/\.mp4$/i.test(item.arquivo)) return el("img", { src: item.arquivo, alt: item.descricao, loading: "lazy" });
+    if (!/\.mp4$/i.test(item.arquivo)) return el("img", { src: item.arquivo, alt: item.descricao });
     const parado = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const video = el("video", { src: item.arquivo, loop: true, muted: true, playsInline: true, autoplay: !parado, controls: parado, preload: "metadata", "aria-label": item.descricao });
+    const video = el("video", { src: item.arquivo, poster: item.arquivo.replace(/\.mp4$/i, ".jpg"), loop: true, muted: true, playsInline: true, autoplay: !parado, controls: parado, preload: "metadata", "aria-label": item.descricao });
     video.setAttribute("muted", "");
     video.setAttribute("playsinline", "");
+    if (!parado) video.addEventListener("click", () => { if (video.paused) video.play().catch(() => {}); });
     return video;
   }
   (CONFIG.turma || []).forEach((item) => {
