@@ -7,9 +7,9 @@
 const CONFIG = {
   /* ---------- Detalhes da festa ---------- */
   festa: {
-    data: "",      // ex.: "31 de dezembro"
-    horario: "",   // ex.: "a partir das 20h"
-    local: "",     // ex.: nome do lugar e endereço
+    data: "31 de dezembro de 2026",
+    horario: "19h30",
+    local: "Rua Martinho Campos, 181, apto 801",
     recado: "",    // aviso extra opcional, ex.: "Traje: branco"
   },
 
