@@ -9,7 +9,7 @@ const CONFIG = {
   festa: {
     data: "31 de dezembro de 2026",
     horario: "19h30",
-    local: "Rua Martinho Campos, 181, apto 801",
+    local: "",                     // vazio: o site é aberto, o endereço vai só no convite
     recado: "",    // aviso extra opcional, ex.: "Traje: branco"
   },
 

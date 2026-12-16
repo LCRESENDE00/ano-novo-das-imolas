@@ -44,7 +44,7 @@
 
   const festa = CONFIG.festa;
   $("#festa-quando").textContent = [festa.data, festa.horario].filter(Boolean).join(", ") || "A confirmar";
-  $("#festa-onde").textContent = festa.local || "A confirmar";
+  $("#festa-onde").textContent = festa.local || "No convite que você recebeu";
   if (festa.recado) {
     $("#festa-recado").textContent = festa.recado;
     $("#festa-recado").hidden = false;
