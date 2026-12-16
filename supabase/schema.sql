@@ -31,10 +31,10 @@ revoke all on function public.festa_eh_admin() from public;
 grant execute on function public.festa_eh_admin() to anon, authenticated;
 
 -- ---------- Tabelas ----------
--- Catálogo copiado das lojas (nome, preço e link). Os preços são os do dia da cópia.
+-- Catálogo copiado do Verdemar (nome, preço e link). Os preços são os do dia da cópia.
 create table if not exists public.festa_produtos (
   id text primary key,                                  -- loja + código do produto na loja
-  loja text not null check (loja in ('slap', 'mamae')),
+  loja text not null check (loja in ('verdemar')),
   nome text not null check (char_length(nome) between 1 and 200),
   busca text not null,                                  -- nome em minúsculas e sem acento, para a pesquisa
   categoria text check (char_length(categoria) <= 80),
@@ -43,6 +43,7 @@ create table if not exists public.festa_produtos (
   link text check (char_length(link) <= 500),
   atualizado_em timestamptz not null default now()
 );
+alter table public.festa_produtos add column if not exists departamento text; -- departamento no site da loja
 create index if not exists festa_produtos_loja_nome on public.festa_produtos (loja, nome);
 
 -- Resumo do catálogo: categorias de cada loja, quantidade e data da última cópia de preços.
@@ -56,7 +57,7 @@ create table if not exists public.festa_bebidas (
   id uuid primary key,
   envio_id uuid not null,
   nome_pessoa text not null check (char_length(nome_pessoa) between 1 and 80),
-  loja text not null check (loja in ('slap', 'mamae')),
+  loja text not null check (loja in ('slap', 'mamae', 'verdemar')), -- slap e mamae: pedidos antigos
   produto_id text check (char_length(produto_id) <= 120),
   produto text not null check (char_length(produto) between 1 and 200),
   quantidade integer not null check (quantidade between 1 and 999),
