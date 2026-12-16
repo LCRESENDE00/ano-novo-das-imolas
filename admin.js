@@ -180,6 +180,13 @@
       cor: "cor-azul",
       filtros: [["pendentes", "Aguardando aprovação"], ["aprovadas", "Aprovadas (na galeria)"], ["todas", "Todas as fotos"]],
     },
+
+    comprovantes: {
+      titulo: "Comprovantes do Pix",
+      tabela: "comprovantes",
+      cor: "cor-verde",
+      filtros: [["todos", "Todos os comprovantes"]],
+    },
   };
 
   let abaAtual = "bebidas";
@@ -302,7 +309,59 @@
     );
   }
 
-  const desenhar = () => (abaAtual === "fotos" ? desenharFotos() : desenharTabela());
+  /* ---------- Comprovantes do Pix ---------- */
+  // Os arquivos ficam num espaço privado: cada um é baixado com a sessão do organizador e aberto daqui.
+  let enderecosComprovantes = [];
+  function desenharComprovantes() {
+    enderecosComprovantes.forEach((endereco) => endereco.startsWith("blob:") && URL.revokeObjectURL(endereco));
+    enderecosComprovantes = [];
+    const termo = normalizar(busca.value);
+    const lista = registros.filter(
+      (r) => !termo || normalizar([r.nome, r.telefone, r.observacao].join(" ")).includes(termo)
+    );
+    resultado.textContent = "";
+    $("#contagem").textContent = lista.length + " de " + plural(registros.length, "comprovante", "comprovantes");
+    if (!lista.length) {
+      resultado.appendChild(el("p", { class: "empty", text: registros.length ? "Nada encontrado com essa pesquisa." : "Ninguém mandou comprovante ainda." }));
+      return;
+    }
+    resultado.appendChild(
+      el("ul", { class: "receipt-admin" }, lista.map((r) => {
+        const pdf = r.tipo === "application/pdf";
+        const previa = el("div", { class: "receipt-preview", text: "Carregando…" });
+        const abrir = el("a", { class: "btn btn-sm", target: "_blank", rel: "noopener", text: pdf ? "Abrir PDF" : "Abrir imagem", hidden: true });
+        Dados.abrirComprovante(r.caminho)
+          .then((endereco) => {
+            enderecosComprovantes.push(endereco);
+            abrir.href = endereco;
+            abrir.hidden = false;
+            previa.textContent = "";
+            if (pdf) previa.appendChild(el("span", { class: "receipt-pdf", text: "PDF" }));
+            else previa.appendChild(el("img", { src: endereco, alt: "Comprovante enviado por " + r.nome }));
+          })
+          .catch((erro) => { previa.textContent = "Não deu para abrir: " + erro.message; });
+        return el("li", {}, [
+          previa,
+          el("div", { class: "receipt-data" }, [
+            el("strong", { text: r.nome }),
+            el("span", { text: "Telefone: " + r.telefone }),
+            r.observacao && el("span", { text: "Observação: " + r.observacao }),
+            el("small", { text: "Enviado em " + dataHora(r.criado_em) }),
+            el("div", { class: "receipt-actions" }, [
+              abrir,
+              botaoRemover("Remover", async () => {
+                await Dados.apagarComprovante(r.caminho);
+                await Dados.remover("comprovantes", r.id);
+              }),
+            ]),
+          ]),
+        ]);
+      }))
+    );
+  }
+
+  const desenhar = () =>
+    abaAtual === "fotos" ? desenharFotos() : abaAtual === "comprovantes" ? desenharComprovantes() : desenharTabela();
 
   /* ---------- Carregar e trocar de aba ---------- */
   function tratarErro(erro) {
@@ -337,7 +396,7 @@
     busca.value = "";
     filtro.textContent = "";
     aba.filtros.forEach(([valor, rotulo]) => filtro.appendChild(el("option", { value: valor, text: rotulo })));
-    $("#exportar").hidden = nome === "fotos";
+    $("#exportar").hidden = nome === "fotos" || nome === "comprovantes";
     resultado.textContent = "";
     registros = [];
     carregar();

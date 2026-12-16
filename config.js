@@ -69,5 +69,6 @@ const CONFIG = {
     url: "https://kmoelkwnwuvvinjozdir.supabase.co",
     chavePublica: "sb_publishable_yNhbkVOBVRyZex4dDZZJdA_rfZd8SSh",
     bucketFotos: "fotos-ano-novo",
+    bucketComprovantes: "comprovantes-ano-novo", // privado: comprovantes de Pix
   },
 };

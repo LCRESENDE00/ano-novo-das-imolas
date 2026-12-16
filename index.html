@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -311,6 +311,39 @@
         <img id="pix-qrcode" alt="QR code do Pix" width="220" height="220">
         <figcaption>Ou aponte a câmera do app do banco para o QR code.</figcaption>
       </figure>
+
+      <div class="receipt">
+        <h3 id="titulo-comprovante">Já pagou? Mande o comprovante</h3>
+        <div class="flow">
+        <form id="form-comprovante" novalidate aria-labelledby="titulo-comprovante">
+          <div class="field">
+            <label for="comprovante-nome">Seu nome</label>
+            <input id="comprovante-nome" type="text" maxlength="80" required autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="comprovante-fone">Seu telefone com DDD</label>
+            <input id="comprovante-fone" type="tel" inputmode="tel" maxlength="20" required autocomplete="tel-national" placeholder="(31) 99999-8888">
+          </div>
+          <div class="field">
+            <label for="comprovante-arquivo">Comprovante</label>
+            <input id="comprovante-arquivo" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+            <p class="hint">Print ou PDF do comprovante, até 10 MB. Só o organizador vê o arquivo, seu nome e seu telefone.</p>
+            <p class="receipt-file" id="comprovante-escolhido" hidden></p>
+          </div>
+          <div class="field">
+            <label for="comprovante-obs">Observação <span class="optional">(opcional)</span></label>
+            <input id="comprovante-obs" type="text" maxlength="300" autocomplete="off" placeholder="Ex.: taxa + bebidas, paguei por mim e pela Bia">
+          </div>
+          <p class="form-error" role="alert" hidden></p>
+          <button type="submit" class="btn btn-lg btn-block">Enviar comprovante</button>
+        </form>
+        </div>
+        <div class="done" hidden tabindex="-1">
+          <h3>Comprovante enviado!</h3>
+          <p class="done-text"></p>
+          <button type="button" class="btn btn-ghost" data-again>Enviar outro comprovante</button>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -326,8 +359,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=12"></script>
-  <script src="dados.js?v=12"></script>
-  <script src="script.js?v=12"></script>
+  <script src="config.js?v=13"></script>
+  <script src="dados.js?v=13"></script>
+  <script src="script.js?v=13"></script>
 </body>
 </html>

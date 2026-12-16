@@ -11,6 +11,7 @@ const Dados = (function () {
   const modoDemo = !sb.url || !sb.chavePublica;
   const base = sb.url.replace(/\/+$/, "");
   const bucket = sb.bucketFotos;
+  const bucketComprovantes = sb.bucketComprovantes || "comprovantes-ano-novo"; // privado: só o organizador abre
   const rest = (tabela) => "/rest/v1/festa_" + tabela; // tudo no banco tem o prefixo "festa_"
   const CHAVE_SESSAO = "imolas:sessao-admin";
 
@@ -192,6 +193,26 @@ const Dados = (function () {
 
     urlFoto: (caminho) => base + "/storage/v1/object/public/" + bucket + "/" + caminho,
 
+    // Comprovante de Pix: o convidado envia, mas só a sessão do organizador consegue abrir.
+    async guardarComprovante(caminho, arquivo) {
+      const resposta = await pedir("/storage/v1/object/" + bucketComprovantes + "/" + caminho, {
+        metodo: "POST",
+        corpo: arquivo,
+        tipo: arquivo.type,
+      });
+      if (resposta.ok) return;
+      const corpo = await resposta.json().catch(() => ({}));
+      if (resposta.status === 409 || String(corpo.statusCode) === "409") return; // já recebido numa tentativa anterior
+      exigirOk(resposta);
+    },
+    async abrirComprovante(caminho) {
+      const resposta = await pedir("/storage/v1/object/authenticated/" + bucketComprovantes + "/" + caminho, { admin: true });
+      return URL.createObjectURL(await exigirOk(resposta).blob());
+    },
+    async apagarComprovante(caminho) {
+      exigirOk(await pedir("/storage/v1/object/" + bucketComprovantes + "/" + caminho, { metodo: "DELETE", admin: true }));
+    },
+
     async apagarFoto(caminho) {
       exigirOk(await pedir("/storage/v1/object/" + bucket + "/" + caminho, { metodo: "DELETE", admin: true }));
     },
@@ -327,6 +348,21 @@ const Dados = (function () {
       gravar("arquivos", arquivos);
     },
     urlFoto: (caminho) => ler("arquivos", "{}")[caminho] || "",
+    async guardarComprovante(caminho, arquivo) {
+      const arquivos = ler("arquivos", "{}");
+      arquivos[caminho] = arquivo.type === "application/pdf"
+        ? await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(arquivo); })
+        : await miniatura(arquivo);
+      gravar("arquivos", arquivos);
+    },
+    async abrirComprovante(caminho) {
+      return ler("arquivos", "{}")[caminho] || "";
+    },
+    async apagarComprovante(caminho) {
+      const arquivos = ler("arquivos", "{}");
+      delete arquivos[caminho];
+      gravar("arquivos", arquivos);
+    },
     async apagarFoto(caminho) {
       const arquivos = ler("arquivos", "{}");
       delete arquivos[caminho];

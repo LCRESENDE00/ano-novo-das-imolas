@@ -331,7 +331,7 @@
       $(".done", panel).hidden = true;
       $(".flow", panel).hidden = false;
       atualizarBarra();
-      $("input:not([type=file]), textarea", panel).focus();
+      $(".flow input:not([type=file]), .flow textarea", panel).focus();
     })
   );
 
@@ -843,6 +843,63 @@
       carregarComidas();
     }
   );
+
+  /* ---------- Comprovante do Pix ---------- */
+  const formComprovante = $("#form-comprovante");
+  const campoComprovante = $("#comprovante-arquivo");
+  const TIPOS_COMPROVANTE = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
+  let envioComprovante = null; // { id, caminho } guardados até o envio dar certo, para uma nova tentativa não duplicar
+
+  campoComprovante.addEventListener("change", () => {
+    const arquivo = campoComprovante.files[0];
+    envioComprovante = null;
+    $("#comprovante-escolhido").hidden = !arquivo;
+    if (arquivo) $("#comprovante-escolhido").textContent = "Arquivo escolhido: " + arquivo.name;
+  });
+
+  formComprovante.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const botao = $('button[type="submit"]', formComprovante);
+    if (botao.disabled) return;
+    erroDoForm(formComprovante, "");
+    const nome = $("#comprovante-nome");
+    const fone = $("#comprovante-fone");
+    const arquivo = campoComprovante.files[0];
+    let ok = obrigatorio(nome, "Diga seu nome.");
+    if (!texto(fone)) ok = marcarErro(fone, "Informe seu telefone com DDD.");
+    else if (!/^\d{10,11}$/.test(Dados.normalizarTelefone(fone.value))) ok = marcarErro(fone, "Informe o telefone com DDD, por exemplo (31) 99999-8888.");
+    if (!arquivo) ok = marcarErro(campoComprovante, "Escolha o arquivo do comprovante.");
+    else if (!TIPOS_COMPROVANTE[arquivo.type]) ok = marcarErro(campoComprovante, "Envie uma imagem (JPG, PNG ou WebP) ou um PDF.");
+    else if (arquivo.size > 10 * 1024 * 1024) ok = marcarErro(campoComprovante, "O arquivo tem " + Math.ceil(arquivo.size / 1048576) + " MB; o limite é 10 MB.");
+    if (!ok) return focarPrimeiroErro(formComprovante);
+
+    if (!envioComprovante) {
+      const id = Dados.novoId();
+      envioComprovante = { id, caminho: id + "." + TIPOS_COMPROVANTE[arquivo.type] };
+    }
+    botao.disabled = true;
+    botao.textContent = "Enviando…";
+    try {
+      await Dados.guardarComprovante(envioComprovante.caminho, arquivo);
+      await Dados.inserir("comprovantes", [{
+        id: envioComprovante.id,
+        nome: texto(nome),
+        telefone: texto(fone),
+        caminho: envioComprovante.caminho,
+        tipo: arquivo.type,
+        observacao: texto($("#comprovante-obs")) || null,
+      }]);
+      envioComprovante = null;
+      formComprovante.reset();
+      $("#comprovante-escolhido").hidden = true;
+      concluir(formComprovante, "O organizador recebeu seu comprovante. Obrigado!");
+    } catch (erro) {
+      erroDoForm(formComprovante, erro.message);
+    } finally {
+      botao.disabled = false;
+      botao.textContent = "Enviar comprovante";
+    }
+  });
 
   /* ---------- 4. Fotos ---------- */
   const formFotos = $("#form-fotos");
