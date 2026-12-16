@@ -69,8 +69,10 @@ create table if not exists public.festa_bebidas (
 create table if not exists public.festa_presencas (
   id uuid primary key,
   nome text not null check (char_length(nome) between 1 and 80),
+  telefone text check (char_length(telefone) <= 20),
+  grupo boolean not null default false, -- topa entrar no grupo de WhatsApp
   vai boolean not null,
-  -- lista de { nome, telefone, consentimento }
+  -- lista de { nome, telefone, consentimento (topa o grupo de WhatsApp) }
   convidados jsonb not null default '[]'::jsonb
     check (jsonb_typeof(convidados) = 'array' and pg_column_size(convidados) <= 8000),
   criado_em timestamptz not null default now()
@@ -192,3 +194,73 @@ create policy "imolas: admin remove arquivo" on storage.objects
 --   insert into public.festa_admins (user_id)
 --   select id from auth.users where email = 'seu-email@exemplo.com';
 -- =========================================================
+
+-- ---------- Telefone único: cada pessoa entra uma vez na lista ----------
+-- Guarda o telefone (só dígitos, sem 55) de quem respondeu e de cada convidado.
+-- Ninguém lê esta tabela pelo site; ela só serve para recusar números repetidos.
+create table if not exists public.festa_telefones (
+  telefone text primary key,
+  presenca_id uuid not null
+);
+alter table public.festa_telefones drop constraint if exists festa_telefones_presenca_id_fkey;
+alter table public.festa_telefones add constraint festa_telefones_presenca_id_fkey
+  foreign key (presenca_id) references public.festa_presencas(id) on delete cascade deferrable initially deferred;
+alter table public.festa_telefones enable row level security;
+revoke all on public.festa_telefones from anon, authenticated;
+
+create or replace function public.festa_normalizar_telefone(valor text)
+returns text language sql immutable set search_path = '' as $$
+  select case
+    when d ~ '^55[0-9]{10,11}$' then substr(d, 3)
+    when d ~ '^0[0-9]{10,11}$' then substr(d, 2)
+    else d end
+  from (select regexp_replace(coalesce(valor, ''), '[^0-9]', '', 'g') as d) x
+$$;
+
+-- Recusa telefone inválido ou já usado com o erro "telefone_repetido:<número>", que o site mostra no campo certo.
+create or replace function public.festa_conferir_telefones()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  fone text;
+  dono uuid;
+  fones text[] := array[]::text[];
+  c jsonb;
+begin
+  fone := public.festa_normalizar_telefone(new.telefone);
+  if fone !~ '^[0-9]{10,11}$' then
+    raise exception 'telefone_invalido:pessoa' using errcode = 'P0001';
+  end if;
+  fones := fones || fone;
+  if new.vai then
+    for c in select * from jsonb_array_elements(new.convidados) loop
+      fone := public.festa_normalizar_telefone(c->>'telefone');
+      if fone !~ '^[0-9]{10,11}$' then
+        raise exception 'telefone_invalido:convidado' using errcode = 'P0001';
+      end if;
+      if fone = any (fones) then
+        raise exception 'telefone_repetido:%', fone using errcode = 'P0001';
+      end if;
+      fones := fones || fone;
+    end loop;
+  elsif jsonb_array_length(new.convidados) > 0 then
+    new.convidados := '[]'::jsonb;
+  end if;
+
+  foreach fone in array fones loop
+    insert into public.festa_telefones (telefone, presenca_id) values (fone, new.id)
+      on conflict (telefone) do nothing;
+    if not found then
+      select presenca_id into dono from public.festa_telefones where telefone = fone;
+      -- Mesmo envio repetido (reenvio acidental): deixa a chave primária responder 409.
+      if dono is distinct from new.id then
+        raise exception 'telefone_repetido:%', fone using errcode = 'P0001';
+      end if;
+    end if;
+  end loop;
+  return new;
+end $$;
+revoke all on function public.festa_conferir_telefones() from public, anon, authenticated;
+
+drop trigger if exists festa_presencas_telefones on public.festa_presencas;
+create trigger festa_presencas_telefones before insert on public.festa_presencas
+  for each row execute function public.festa_conferir_telefones();
