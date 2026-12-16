@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -133,6 +133,14 @@
             <label for="presenca-nome">Seu nome</label>
             <input id="presenca-nome" name="nome" type="text" maxlength="80" required autocomplete="name">
           </div>
+          <div class="field">
+            <label for="presenca-fone">Seu telefone com DDD</label>
+            <input id="presenca-fone" name="telefone" type="tel" inputmode="tel" maxlength="20" required autocomplete="tel-national" placeholder="(31) 99999-8888">
+            <p class="hint">Cada telefone entra na lista uma vez só, para ninguém ficar repetido. Só o organizador vê os números.</p>
+          </div>
+          <div class="field consent">
+            <label class="check"><input id="presenca-grupo" type="checkbox"><span>Pode me adicionar ao grupo de WhatsApp da festa.</span></label>
+          </div>
 
           <fieldset class="field choice">
             <legend>Você vai à festa?</legend>
@@ -142,7 +150,7 @@
 
           <div id="bloco-convidados" hidden>
             <h3>Quem vem com você?</h3>
-            <p class="notice">O telefone é opcional. Se você informar, ele será usado só para o organizador adicionar a pessoa ao grupo de WhatsApp da festa, manualmente. Peça a autorização dela antes e marque a caixa de confirmação.</p>
+            <p class="notice">Cada convidado precisa de um telefone com DDD. Se a pessoa já confirmou por conta própria ou outra pessoa já a trouxe, o site avisa e não deixa repetir. Peça a autorização dela antes de passar o número. Ninguém é adicionado ao grupo de WhatsApp sem ter topado.</p>
             <ul class="guests" id="lista-convidados"></ul>
             <button type="button" class="btn btn-ghost btn-block" id="adicionar-convidado">Adicionar convidado</button>
           </div>
@@ -162,7 +170,7 @@
     <!-- ========== 3. COMIDAS ========== -->
     <section class="panel cor-verde" id="comidas" role="tabpanel" aria-labelledby="tab-comidas" tabindex="0" hidden>
       <h2>Comidas</h2>
-      <p class="panel-lead">Escreve o que você pretende levar. A lista aí embaixo ajuda a ninguém repetir o prato.</p>
+      <p class="panel-lead">Escreve o que você pretende levar. A lista aí embaixo mostra quem leva o quê, para ninguém repetir o prato.</p>
 
       <div class="flow">
         <form id="form-comida" novalidate>
@@ -191,7 +199,7 @@
         <button type="button" class="btn btn-ghost" data-again>Enviar outra comida</button>
       </div>
 
-      <h3 id="titulo-lista-comidas">O que já vai ter</h3>
+      <h3 id="titulo-lista-comidas">Quem leva o quê</h3>
       <p class="empty" id="comidas-estado" role="status">Carregando a lista…</p>
       <ul class="food-list" id="lista-comidas" aria-labelledby="titulo-lista-comidas"></ul>
     </section>
@@ -307,8 +315,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=8"></script>
-  <script src="dados.js?v=8"></script>
-  <script src="script.js?v=8"></script>
+  <script src="config.js?v=9"></script>
+  <script src="dados.js?v=9"></script>
+  <script src="script.js?v=9"></script>
 </body>
 </html>

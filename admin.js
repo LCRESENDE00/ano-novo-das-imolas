@@ -105,10 +105,10 @@
         const vao = registros.filter((r) => r.vai);
         const acompanhantes = vao.reduce((soma, r) => soma + r.convidados.length, 0);
         return {
-          colunas: ["Nome", "Vai?", "Convidados", "Respondido em"],
+          colunas: ["Nome", "Telefone", "Vai?", "Topa o grupo de WhatsApp", "Convidados", "Respondido em"],
           linhas: registros
             .filter((r) => filtro === "todas" || r.vai === (filtro === "sim"))
-            .map((r) => [r.nome, r.vai ? "Sim" : "Não", r.vai ? r.convidados.map((c) => c.nome).join(", ") : "", dataHora(r.criado_em)]),
+            .map((r) => [r.nome, r.telefone || "", r.vai ? "Sim" : "Não", r.grupo ? "Sim" : "Não", r.vai ? r.convidados.map((c) => c.nome).join(", ") : "", dataHora(r.criado_em)]),
           resumo:
             plural(vao.length + acompanhantes, "pessoa confirmada", "pessoas confirmadas") +
             " (" + plural(vao.length, "resposta", "respostas") + " + " + plural(acompanhantes, "convidado", "convidados") + ")",
@@ -120,19 +120,17 @@
       titulo: "Convidados",
       tabela: "presencas",
       cor: "cor-rosa",
-      filtros: [["todos", "Todos os convidados"], ["com", "Com telefone autorizado"], ["sem", "Sem telefone"]],
+      filtros: [["todos", "Todos os convidados"], ["com", "Topa o grupo"], ["sem", "Não topa o grupo"]],
       montar(registros, filtro) {
         const linhas = [];
         registros.filter((r) => r.vai).forEach((r) =>
           r.convidados.forEach((c) => {
-            // Telefone sem autorização registrada não é exibido nem exportado.
-            const telefone = c.consentimento && c.telefone ? c.telefone : "";
-            if (filtro === "com" && !telefone) return;
-            if (filtro === "sem" && telefone) return;
-            linhas.push([c.nome, telefone, telefone ? "Sim" : "", r.nome]);
+            if (filtro === "com" && !c.consentimento) return;
+            if (filtro === "sem" && c.consentimento) return;
+            linhas.push([c.nome, c.telefone || "", c.consentimento ? "Sim" : "Não", r.nome]);
           })
         );
-        return { colunas: ["Convidado", "Telefone", "Autorizou o grupo de WhatsApp", "Convidado por"], linhas };
+        return { colunas: ["Convidado", "Telefone", "Topa o grupo de WhatsApp", "Convidado por"], linhas };
       },
     },
 

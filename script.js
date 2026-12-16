@@ -364,7 +364,12 @@
         if (depois) depois();
         concluir(form, mensagem);
       } catch (erro) {
-        erroDoForm(form, erro.message);
+        if (pronto.tratarErro && pronto.tratarErro(erro)) {
+          erroDoForm(form, "Corrija o telefone marcado e envie de novo.");
+          pronto = null;
+        } else {
+          erroDoForm(form, erro.message);
+        }
       } finally {
         botao.disabled = false;
         botao.textContent = rotulo;
@@ -631,18 +636,11 @@
       placeholder: "(31) 99999-8888",
     });
     const aceite = el("input", { id: "convidado-aceite-" + n, type: "checkbox" });
-    const blocoAceite = el("div", { class: "field consent", hidden: true }, [
-      el("label", { class: "check" }, [
-        aceite,
-        el("span", {
-          text: "Esta pessoa me autorizou a informar o número e a ser adicionada ao grupo de WhatsApp da festa.",
-        }),
-      ]),
+    const grupo = el("input", { id: "convidado-grupo-" + n, type: "checkbox" });
+    const blocoAceite = el("div", { class: "field consent" }, [
+      el("label", { class: "check" }, [aceite, el("span", { text: "Esta pessoa me autorizou a passar o número dela." })]),
+      el("label", { class: "check" }, [grupo, el("span", { text: "Ela topa entrar no grupo de WhatsApp da festa." })]),
     ]);
-    telefone.addEventListener("input", () => {
-      blocoAceite.hidden = !texto(telefone);
-      if (blocoAceite.hidden) aceite.checked = false;
-    });
 
     const linha = el("li", { class: "guest" }, [
       el("div", { class: "field" }, [
@@ -650,10 +648,7 @@
         nome,
       ]),
       el("div", { class: "field" }, [
-        el("label", { htmlFor: telefone.id }, [
-          document.createTextNode("Telefone com DDD "),
-          el("span", { class: "optional", text: "(opcional)" }),
-        ]),
+        el("label", { htmlFor: telefone.id, text: "Telefone com DDD" }),
         telefone,
       ]),
       blocoAceite,
@@ -677,32 +672,54 @@
     "presencas",
     () => {
       const nome = $("#presenca-nome");
+      const fone = $("#presenca-fone");
       let ok = obrigatorio(nome, "Diga seu nome.");
       const vai = vaiEscolhido();
+      const camposPorTelefone = new Map(); // telefone normalizado -> campo, para apontar o repetido
+      const conferirTelefone = (campo, vazio) => {
+        const numero = Dados.normalizarTelefone(campo.value);
+        if (!texto(campo)) return marcarErro(campo, vazio);
+        if (!/^\d{10,11}$/.test(numero)) return marcarErro(campo, "Informe o telefone com DDD, por exemplo (31) 99999-8888.");
+        if (camposPorTelefone.has(numero)) return marcarErro(campo, "Esse telefone já foi usado neste formulário. Cada pessoa tem o seu.");
+        camposPorTelefone.set(numero, campo);
+        return true;
+      };
+      if (!conferirTelefone(fone, "Informe seu telefone com DDD.")) ok = false;
       if (!vai) ok = marcarErro($('input[name="vai"]', formPresenca), "Escolha se você vai ou não.");
 
       const convidados = [];
       if (vai === "sim") {
         $$(".guest", listaConvidados).forEach((linha) => {
-          const [campoNome, campoFone, campoAceite] = $$("input", linha);
-          const digitos = campoFone.value.replace(/\D/g, "");
+          const [campoNome, campoFone, campoAceite, campoGrupo] = $$("input", linha);
           if (!obrigatorio(campoNome, "Escreva o nome ou remova este convidado.")) ok = false;
-          if (texto(campoFone) && (digitos.length < 10 || digitos.length > 13)) {
-            ok = marcarErro(campoFone, "Informe o telefone com DDD, por exemplo (31) 99999-8888.");
-          } else if (texto(campoFone) && !campoAceite.checked) {
-            ok = marcarErro(campoAceite, "Marque a autorização ou apague o telefone.");
-          }
+          if (!conferirTelefone(campoFone, "Informe o telefone do convidado com DDD.")) ok = false;
+          else if (!campoAceite.checked) ok = marcarErro(campoAceite, "Confirme que a pessoa autorizou passar o número.");
           convidados.push({
             nome: texto(campoNome),
-            telefone: texto(campoFone) || null,
-            consentimento: campoAceite.checked,
+            telefone: texto(campoFone),
+            consentimento: campoGrupo.checked,
           });
         });
       }
       if (!ok) return null;
 
       return {
-        linhas: [{ id: Dados.novoId(), nome: texto(nome), vai: vai === "sim", convidados }],
+        // Se o banco recusar um telefone já usado, marca o campo certo.
+        tratarErro(erro) {
+          const campo = erro.telefone && camposPorTelefone.get(erro.telefone);
+          if (!campo) return false;
+          marcarErro(campo, erro.message);
+          campo.focus();
+          return true;
+        },
+        linhas: [{
+          id: Dados.novoId(),
+          nome: texto(nome),
+          telefone: texto(fone),
+          grupo: $("#presenca-grupo").checked,
+          vai: vai === "sim",
+          convidados: vai === "sim" ? convidados : [],
+        }],
         mensagem:
           vai === "sim"
             ? "Te esperamos na virada" +
@@ -724,13 +741,13 @@
     const lista = $("#lista-comidas");
     lista.textContent = "";
     [...comidas]
-      .sort((a, b) => a.comida.localeCompare(b.comida, "pt-BR"))
+      .sort((a, b) => a.nome_pessoa.localeCompare(b.nome_pessoa, "pt-BR") || a.comida.localeCompare(b.comida, "pt-BR"))
       .forEach((c) => {
         lista.appendChild(
           el("li", {}, [
-            el("strong", { text: c.comida }),
-            c.detalhe && el("span", { text: c.detalhe }),
-            el("small", { text: "Quem leva: " + c.nome_pessoa }),
+            el("strong", { class: "food-who", text: c.nome_pessoa }),
+            el("span", { class: "food-what", text: "leva " + c.comida }),
+            c.detalhe && el("small", { text: c.detalhe }),
           ])
         );
       });

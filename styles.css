@@ -362,6 +362,7 @@ body:has(.cart-bar:not([hidden])) .toast { bottom: 92px; }
   border: 2px solid var(--tinta); border-radius: var(--radius);
 }
 #adicionar-convidado { margin-bottom: 20px; }
+.consent .check + .check { margin-top: 10px; }
 
 /* ---------- Comidas ---------- */
 .food-list li {
@@ -370,6 +371,7 @@ body:has(.cart-bar:not([hidden])) .toast { bottom: 92px; }
   background: color-mix(in srgb, var(--cor) 16%, #fff);
   border-radius: var(--radius-sm);
 }
+.food-list .food-who { font-size: 16px; }
 .food-list span { font-size: 15px; }
 .food-list small { font-size: 13px; color: var(--tinta-2); font-weight: 600; }
 

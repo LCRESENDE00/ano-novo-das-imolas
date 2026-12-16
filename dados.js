@@ -93,6 +93,27 @@ const Dados = (function () {
     );
   };
 
+  /* ---------- Telefones: um por pessoa na lista ---------- */
+  // Só dígitos, sem o 55 do país nem o 0 da operadora. O banco faz a mesma conta.
+  function normalizarTelefone(valor) {
+    const d = String(valor || "").replace(/\D/g, "");
+    if (/^55\d{10,11}$/.test(d)) return d.slice(2);
+    if (/^0\d{10,11}$/.test(d)) return d.slice(1);
+    return d;
+  }
+  const telefonesDaPresenca = (r) =>
+    [r.telefone, ...(r.vai ? (r.convidados || []).map((c) => c.telefone) : [])].filter(Boolean).map(normalizarTelefone);
+
+  function erroDeTelefone(tipo, telefone) {
+    const erro = new Error(
+      tipo === "repetido"
+        ? "Esse telefone já está na lista. Cada pessoa entra uma vez só."
+        : "Confira o telefone: use o número com DDD."
+    );
+    erro.telefone = normalizarTelefone(telefone);
+    return erro;
+  }
+
   /* ---------- Supabase ---------- */
   const supabase = {
     async inserir(tabela, linhas) {
@@ -103,6 +124,11 @@ const Dados = (function () {
         extras: { Prefer: "return=minimal" },
       });
       if (resposta.status === 409) return; // mesmo id já recebido: reenvio acidental
+      if (resposta.status === 400) {
+        const corpo = await resposta.json().catch(() => ({}));
+        const motivo = /^telefone_(repetido|invalido):(.*)$/.exec(corpo.message || "");
+        if (motivo) throw erroDeTelefone(motivo[1], motivo[2]);
+      }
       exigirOk(resposta);
     },
 
@@ -242,6 +268,16 @@ const Dados = (function () {
     async inserir(tabela, linhas) {
       const atuais = ler(tabela, "[]");
       const ids = new Set(atuais.map((linha) => linha.id));
+      if (tabela === "presencas") {
+        const usados = new Set();
+        atuais.forEach((r) => telefonesDaPresenca(r).forEach((f) => usados.add(f)));
+        linhas.filter((linha) => !ids.has(linha.id)).forEach((linha) => {
+          telefonesDaPresenca(linha).forEach((f) => {
+            if (usados.has(f)) throw erroDeTelefone("repetido", f);
+            usados.add(f);
+          });
+        });
+      }
       linhas
         .filter((linha) => !ids.has(linha.id))
         .forEach((linha) => atuais.unshift({ ...linha, criado_em: new Date().toISOString() }));
@@ -289,5 +325,5 @@ const Dados = (function () {
     temSessao: () => true,
   };
 
-  return { modoDemo, novoId, ...(modoDemo ? demo : supabase) };
+  return { modoDemo, novoId, normalizarTelefone, ...(modoDemo ? demo : supabase) };
 })();
