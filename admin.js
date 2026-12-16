@@ -87,18 +87,23 @@
         const grupos = new Map();
         registros.forEach((r) => {
           const chave = r.loja + "|" + (r.produto_id || normalizar(r.produto));
-          if (!grupos.has(chave)) grupos.set(chave, { loja: r.loja, produto: r.produto, preco: r.preco_unitario, link: r.link, quantidade: 0, subtotal: 0, pedidos: [] });
+          if (!grupos.has(chave)) grupos.set(chave, { loja: r.loja, produto: r.produto, preco: r.preco_unitario, link: r.link, quantidade: 0, subtotal: 0, pedidos: [], ids: [] });
           const grupo = grupos.get(chave);
           grupo.quantidade += r.quantidade;
           grupo.subtotal += subtotal(r);
           grupo.pedidos.push(r.nome_pessoa + " (" + r.quantidade + ")");
+          grupo.ids.push(r.id);
         });
         const lista = Array.from(grupos.values()).sort(
           (a, b) => nomeDaLoja(a.loja).localeCompare(nomeDaLoja(b.loja), "pt-BR") || a.produto.localeCompare(b.produto, "pt-BR")
         );
         return {
           colunas: ["Loja", "Produto", "Quantidade", "Preço unitário", "Subtotal", "Quem pediu", "Link"],
-          linhas: lista.map((g) => [nomeDaLoja(g.loja), g.produto, g.quantidade, moeda.format(g.preco), moeda.format(g.subtotal), g.pedidos.join(", "), g.link]),
+          linhas: lista.map((g) => comRemocao(
+            [nomeDaLoja(g.loja), g.produto, g.quantidade, moeda.format(g.preco), moeda.format(g.subtotal), g.pedidos.join(", "), g.link],
+            "Remover dos pedidos",
+            async () => { for (const id of g.ids) await Dados.remover("bebidas", id); }
+          )),
           resumo: plural(lista.reduce((soma, g) => soma + g.quantidade, 0), "unidade", "unidades") + ". " + resumo,
         };
       },
