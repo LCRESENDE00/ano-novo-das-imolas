@@ -470,6 +470,8 @@ body:has(.cart-bar:not([hidden])) .toast { bottom: 92px; }
 .data td { display: block; padding: 3px 0; overflow-wrap: anywhere; }
 .data td::before { content: attr(data-label) ": "; font-weight: 800; }
 .data td:empty { display: none; }
+.data td.acoes { padding-top: 8px; }
+.data td.acoes::before { content: none; }
 
 .photo-admin { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .photo-admin li { display: grid; gap: 6px; align-content: start; font-size: 14px; }

@@ -31,7 +31,12 @@
 
   /* ---------- O que cada aba mostra ----------
      montar(registros, filtro) devolve { colunas, linhas, resumo? };
-     cada linha é uma lista de textos, na ordem das colunas. */
+     cada linha é uma lista de textos, na ordem das colunas.
+     comRemocao(linha, rotulo, acao) liga um botão "Remover" à linha (não vai para o CSV). */
+  function comRemocao(linha, rotulo, acao) {
+    linha.remocao = { rotulo, acao };
+    return linha;
+  }
   const ABAS = {
     bebidas: {
       titulo: "Bebidas",
@@ -50,10 +55,10 @@
         if (filtro === "itens") {
           return {
             colunas: ["Loja", "Produto", "Quantidade", "Preço unitário", "Subtotal", "Quem pediu", "Observação", "Enviado em"],
-            linhas: registros.map((r) => [
+            linhas: registros.map((r) => comRemocao([
               nomeDaLoja(r.loja), r.produto, r.quantidade, moeda.format(r.preco_unitario), moeda.format(subtotal(r)),
               r.nome_pessoa, r.observacao, dataHora(r.criado_em),
-            ]),
+            ], "Remover item", () => Dados.remover("bebidas", r.id))),
             resumo,
           };
         }
@@ -62,7 +67,8 @@
           const pessoas = new Map();
           registros.forEach((r) => {
             const chave = normalizar(r.nome_pessoa);
-            if (!pessoas.has(chave)) pessoas.set(chave, { nome: r.nome_pessoa, unidades: 0, total: 0 });
+            if (!pessoas.has(chave)) pessoas.set(chave, { nome: r.nome_pessoa, unidades: 0, total: 0, ids: [] });
+            pessoas.get(chave).ids.push(r.id);
             pessoas.get(chave).unidades += r.quantidade;
             pessoas.get(chave).total += subtotal(r);
           });
@@ -70,7 +76,9 @@
             colunas: ["Pessoa", "Bebidas", "Total"],
             linhas: Array.from(pessoas.values())
               .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
-              .map((p) => [p.nome, p.unidades, moeda.format(p.total)]),
+              .map((p) => comRemocao([p.nome, p.unidades, moeda.format(p.total)], "Remover pedido inteiro", async () => {
+                for (const id of p.ids) await Dados.remover("bebidas", id);
+              })),
             resumo,
           };
         }
@@ -108,7 +116,11 @@
           colunas: ["Nome", "Telefone", "Vai?", "Topa o grupo de WhatsApp", "Convidados", "Respondido em"],
           linhas: registros
             .filter((r) => filtro === "todas" || r.vai === (filtro === "sim"))
-            .map((r) => [r.nome, r.telefone || "", r.vai ? "Sim" : "Não", r.grupo ? "Sim" : "Não", r.vai ? r.convidados.map((c) => c.nome).join(", ") : "", dataHora(r.criado_em)]),
+            .map((r) => comRemocao(
+              [r.nome, r.telefone || "", r.vai ? "Sim" : "Não", r.grupo ? "Sim" : "Não", r.vai ? r.convidados.map((c) => c.nome).join(", ") : "", dataHora(r.criado_em)],
+              r.vai && r.convidados.length ? "Remover pessoa e convidados" : "Remover pessoa",
+              () => Dados.remover("presencas", r.id)
+            )),
           resumo:
             plural(vao.length + acompanhantes, "pessoa confirmada", "pessoas confirmadas") +
             " (" + plural(vao.length, "resposta", "respostas") + " + " + plural(acompanhantes, "convidado", "convidados") + ")",
@@ -124,10 +136,12 @@
       montar(registros, filtro) {
         const linhas = [];
         registros.filter((r) => r.vai).forEach((r) =>
-          r.convidados.forEach((c) => {
+          r.convidados.forEach((c, posicao) => {
             if (filtro === "com" && !c.consentimento) return;
             if (filtro === "sem" && c.consentimento) return;
-            linhas.push([c.nome, c.telefone || "", c.consentimento ? "Sim" : "Não", r.nome]);
+            linhas.push(comRemocao([c.nome, c.telefone || "", c.consentimento ? "Sim" : "Não", r.nome], "Remover convidado", () =>
+              Dados.atualizar("presencas", r.id, { convidados: r.convidados.filter((_, i) => i !== posicao) })
+            ));
           })
         );
         return { colunas: ["Convidado", "Telefone", "Topa o grupo de WhatsApp", "Convidado por"], linhas };
@@ -141,7 +155,9 @@
       filtros: [["todas", "Todas as comidas"]],
       montar: (registros) => ({
         colunas: ["Comida", "Quantidade ou observação", "Quem leva", "Enviado em"],
-        linhas: registros.map((r) => [r.comida, r.detalhe, r.nome_pessoa, dataHora(r.criado_em)]),
+        linhas: registros.map((r) =>
+          comRemocao([r.comida, r.detalhe, r.nome_pessoa, dataHora(r.criado_em)], "Remover comida", () => Dados.remover("comidas", r.id))
+        ),
       }),
     },
 
@@ -154,7 +170,7 @@
         colunas: ["Sugestão", "Nome", "Enviado em"],
         linhas: registros
           .filter((r) => filtro === "todas" || Boolean(r.nome) === (filtro === "com-nome"))
-          .map((r) => [r.mensagem, r.nome, dataHora(r.criado_em)]),
+          .map((r) => comRemocao([r.mensagem, r.nome, dataHora(r.criado_em)], "Remover sugestão", () => Dados.remover("sugestoes", r.id))),
       }),
     },
 
@@ -208,12 +224,33 @@
       );
       return;
     }
+    const temRemocao = linhas.some((linha) => linha.remocao);
     resultado.appendChild(
       el("table", { class: "data" }, [
-        el("thead", {}, [el("tr", {}, montado.colunas.map((coluna) => el("th", { scope: "col", text: coluna })))]),
-        el("tbody", {}, linhas.map((linha) => el("tr", {}, linha.map((valor, i) => celula(valor, montado.colunas[i]))))),
+        el("thead", {}, [el("tr", {}, [
+          ...montado.colunas.map((coluna) => el("th", { scope: "col", text: coluna })),
+          temRemocao && el("th", { scope: "col", text: "Ações" }),
+        ])]),
+        el("tbody", {}, linhas.map((linha) => el("tr", {}, [
+          ...linha.map((valor, i) => celula(valor, montado.colunas[i])),
+          temRemocao && el("td", { class: "acoes" }, [linha.remocao && botaoRemover(linha.remocao.rotulo, linha.remocao.acao)]),
+        ]))),
       ])
     );
+  }
+
+  // Remover pede um segundo toque, para não apagar sem querer.
+  function botaoRemover(rotulo, acao) {
+    const botao = el("button", { type: "button", class: "btn-remove", text: rotulo });
+    botao.addEventListener("click", () => {
+      if (botao.dataset.confirmar) {
+        botao.disabled = true;
+        return executar(acao);
+      }
+      botao.dataset.confirmar = "1";
+      botao.textContent = "Toque de novo para apagar";
+    });
+    return botao;
   }
 
   /* ---------- Fotos: aprovar e remover ---------- */
@@ -243,14 +280,9 @@
     resultado.appendChild(
       el("ul", { class: "photo-admin" }, fotos.map((foto) => {
         const endereco = Dados.urlFoto(foto.caminho);
-        const remover = el("button", { type: "button", class: "btn-remove", text: "Remover" });
-        remover.addEventListener("click", () => {
-          if (remover.dataset.confirmar) return executar(async () => {
-            await Dados.apagarFoto(foto.caminho);
-            await Dados.remover("fotos", foto.id);
-          });
-          remover.dataset.confirmar = "1";
-          remover.textContent = "Toque de novo para apagar";
+        const remover = botaoRemover("Remover", async () => {
+          await Dados.apagarFoto(foto.caminho);
+          await Dados.remover("fotos", foto.id);
         });
         return el("li", {}, [
           el("a", { href: endereco, target: "_blank", rel: "noopener" }, [
