@@ -39,6 +39,7 @@
       <dl class="party-info" id="party-info">
         <div><dt>Quando</dt><dd id="festa-quando"></dd></div>
         <div><dt>Onde</dt><dd id="festa-onde"></dd></div>
+        <div class="party-fee" id="festa-taxa-bloco" hidden><dt>Taxa</dt><dd id="festa-taxa"></dd></div>
       </dl>
       <p class="party-note" id="festa-recado" hidden></p>
 
@@ -109,7 +110,10 @@
       <div class="done" hidden tabindex="-1">
         <h3>Bebidas enviadas!</h3>
         <p class="done-text"></p>
-        <button type="button" class="btn btn-ghost" data-again>Enviar mais bebidas</button>
+        <div class="done-actions">
+          <a class="btn" href="#pagamento" id="ir-para-pix" hidden>Pagar por Pix</a>
+          <button type="button" class="btn btn-ghost" data-again>Enviar mais bebidas</button>
+        </div>
       </div>
     </section>
 
@@ -260,6 +264,29 @@
 
       <h3>Campeões</h3>
       <ul class="winners" id="vencedores"></ul>
+    </section>
+
+    <!-- ========== PAGAMENTO (sempre visível, abaixo da aba aberta) ========== -->
+    <section class="panel cor-verde" id="pagamento" aria-labelledby="titulo-pagamento" hidden>
+      <h2 id="titulo-pagamento">Pagamento por Pix</h2>
+      <p class="panel-lead" id="pagamento-taxa" hidden></p>
+      <p class="panel-lead">Pediu bebidas? Some o total do seu pedido e pague tudo em um Pix só.</p>
+
+      <dl class="pix-info">
+        <div><dt>Quem recebe</dt><dd id="pix-favorecido"></dd></div>
+      </dl>
+
+      <div class="field">
+        <label for="pix-codigo">Pix copia e cola</label>
+        <textarea id="pix-codigo" rows="4" readonly></textarea>
+      </div>
+      <button type="button" class="btn btn-lg btn-block" id="copiar-pix">Copiar código Pix</button>
+      <p class="hint">No app do seu banco, escolha Pix copia e cola, cole o código e digite o valor. Confira o nome de quem recebe antes de confirmar.</p>
+
+      <figure class="pix-qr" id="pix-qr" hidden>
+        <img id="pix-qrcode" alt="QR code do Pix" width="220" height="220">
+        <figcaption>Ou aponte a câmera do app do banco para o QR code.</figcaption>
+      </figure>
     </section>
   </main>
 

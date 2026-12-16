@@ -316,6 +316,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 body:has(.cart-bar:not([hidden])) { padding-bottom: 76px; }
 body:has(.cart-bar:not([hidden])) .toast { bottom: 92px; }
 
+/* ---------- Pagamento por Pix ---------- */
+.panel-lead + .panel-lead { margin-top: 8px; }
+.pix-info { margin: 20px 0 16px; padding: 12px 14px; background: color-mix(in srgb, var(--cor) 18%, #fff); border-radius: var(--radius-sm); }
+.pix-info dt { font-size: 13px; font-weight: 800; color: var(--tinta-2); }
+.pix-info dd { font-size: 18px; font-weight: 800; }
+#pix-codigo { font-size: 14px; line-height: 1.45; word-break: break-all; background: #f7f5fc; resize: none; }
+#copiar-pix + .hint { margin-top: 16px; }
+.pix-qr { margin: 24px 0 0; text-align: center; }
+.pix-qr img { margin: 0 auto 8px; width: 220px; height: 220px; border: 3px solid var(--tinta); border-radius: var(--radius-sm); }
+.pix-qr figcaption { font-size: 14px; color: var(--tinta-2); }
+.done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
 /* ---------- Convidados ---------- */
 .guest {
   padding: 14px; margin-bottom: 12px;
@@ -435,6 +447,7 @@ body:has(.cart-bar:not([hidden])) .toast { bottom: 92px; }
   .hero-lead { font-size: 19px; }
   .count-tile strong { font-size: 40px; }
   .party-info { grid-template-columns: 1fr 1fr; max-width: 560px; }
+  .party-fee { grid-column: 1 / -1; }
   .party-note { max-width: 560px; }
 
   .tabs { grid-template-columns: repeat(6, 1fr); position: sticky; top: 0; z-index: 20; padding: 10px 0; background: var(--noite); }

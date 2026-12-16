@@ -9,6 +9,7 @@ Site da festa de Ano Novo: os convidados confirmam presença, dizem o que vão l
 - **Comidas** — o que cada um leva, em lista pública e em ordem alfabética, com aviso quando o prato já está na lista.
 - **Fotos** — JPG, PNG ou WebP, com prévia e remoção antes do envio. A foto só entra na galeria depois que o organizador aprova.
 - **Sugestões** — mensagem com nome opcional.
+- **Pagamento por Pix** — aviso da taxa por pessoa, nome de quem recebe, código Pix copia e cola com botão de copiar e QR code. O site só mostra o código: não cobra nem confirma pagamento.
 - **Premiação das 3 Pessoas do Ano** — texto e campeões vêm de `config.js`.
 - **Área do organizador** (`admin.html`) — lista de compra somada por loja, total por pessoa, presenças, convidados, comidas, sugestões e fotos, com pesquisa, filtros e exportação em CSV.
 
@@ -21,6 +22,7 @@ Site da festa de Ano Novo: os convidados confirmam presença, dizem o que vão l
 | `admin.html`, `admin.js` | Área do organizador |
 | `dados.js` | Conversa com o banco (ou guarda no aparelho, no modo demonstração) |
 | `styles.css` | Visual das duas páginas |
+| `pix-qrcode.svg` | QR code do Pix configurado em `config.js` |
 | `supabase/schema.sql` | Tabelas e regras de acesso do banco |
 
 ## Personalizar
@@ -29,8 +31,9 @@ Edite `config.js`:
 
 1. **Festa** — `festa.data`, `festa.horario`, `festa.local` e `festa.recado`. Campo vazio aparece como "A confirmar".
 2. **Lojas** — `lojas`, com `id`, nome e endereço de cada uma. O `id` liga a loja aos produtos do catálogo.
-3. **Premiação** — `premiacao.comoFunciona` (como a escolha será feita) e `premiacao.vencedores` (três nomes; vazio aparece como "A revelar").
-4. **Cores** — variáveis no início de `styles.css` (`--amarelo`, `--rosa` etc.).
+3. **Pagamento** — `pagamento.taxa` (valor por pessoa; 0 esconde o aviso), `pagamento.taxaPara` e `pagamento.pixCopiaECola` (código gerado no app do banco; vazio esconde a seção). O nome de quem recebe é lido do próprio código. Ao trocar o código, gere de novo o `pix-qrcode.svg`.
+4. **Premiação** — `premiacao.comoFunciona` (como a escolha será feita) e `premiacao.vencedores` (três nomes; vazio aparece como "A revelar").
+5. **Cores** — variáveis no início de `styles.css` (`--amarelo`, `--rosa` etc.).
 
 ## Banco de dados e acesso do organizador
 

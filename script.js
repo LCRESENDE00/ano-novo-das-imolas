@@ -25,6 +25,7 @@
   const semAcento = (texto) => texto.normalize("NFD").replace(/[̀-ͯ]/g, "");
   const normalizar = (texto) => semAcento(texto).toLowerCase().replace(/\s+/g, " ").trim();
   const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+  const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
   // Aceita só endereços http(s); completa "https://" quando a pessoa esquece.
   function urlSegura(texto) {
@@ -47,6 +48,47 @@
   if (festa.recado) {
     $("#festa-recado").textContent = festa.recado;
     $("#festa-recado").hidden = false;
+  }
+
+  /* ---------- Pagamento: taxa e Pix ---------- */
+  // Lê um campo do código Pix, que é uma sequência de "id + tamanho + valor".
+  function campoPix(codigo, id) {
+    for (let i = 0; i + 4 <= codigo.length; ) {
+      const tamanho = Number(codigo.slice(i + 2, i + 4));
+      if (codigo.slice(i, i + 2) === id) return codigo.slice(i + 4, i + 4 + tamanho);
+      i += 4 + tamanho;
+    }
+    return "";
+  }
+
+  const pagamento = CONFIG.pagamento;
+  const taxa = Number(pagamento.taxa) || 0;
+  const codigoPix = (pagamento.pixCopiaECola || "").trim();
+  if (taxa) {
+    $("#festa-taxa").textContent = moeda.format(taxa) + " por pessoa";
+    $("#festa-taxa-bloco").hidden = false;
+    $("#pagamento-taxa").textContent = "Taxa de " + moeda.format(taxa) + " por pessoa, para " + pagamento.taxaPara + ".";
+    $("#pagamento-taxa").hidden = false;
+  }
+  if (codigoPix) {
+    $("#pagamento").hidden = false;
+    $("#ir-para-pix").hidden = false;
+    $("#pix-favorecido").textContent = campoPix(codigoPix, "59");
+    $("#pix-codigo").value = codigoPix;
+    $("#pix-codigo").style.height = $("#pix-codigo").scrollHeight + 4 + "px"; // mostra o código inteiro, sem rolagem
+    if (pagamento.qrcode) {
+      $("#pix-qrcode").src = pagamento.qrcode;
+      $("#pix-qr").hidden = false;
+    }
+    $("#copiar-pix").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(codigoPix);
+      } catch (erro) {
+        $("#pix-codigo").select(); // navegador sem acesso à área de transferência: copia pelo campo
+        document.execCommand("copy");
+      }
+      showToast("Código Pix copiado. Agora é só colar no app do banco.");
+    });
   }
 
   $("#premiacao-como").textContent =
@@ -307,7 +349,6 @@
   }
 
   /* ---------- 1. Bebidas: loja, catálogo e carrinho ---------- */
-  const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   const UNIDADES = {
     un: "unidade", gf: "garrafa", lt: "lata", pc: "pacote", fd: "fardo", cx: "caixa",
     tp: "caixinha", vd: "vidro", fr: "frasco", dp: "display",
@@ -528,7 +569,11 @@
         })),
         mensagem:
           plural(unidadesNoCarrinho(), "bebida", "bebidas") + ", " + moeda.format(totalDoCarrinho()) +
-          " no total. O pedido foi para o organizador, que junta tudo e cuida da compra.",
+          " no total. O pedido foi para o organizador, que junta tudo e cuida da compra." +
+          (codigoPix
+            ? " Para pagar, use o Pix: " + moeda.format(totalDoCarrinho()) + " das bebidas" +
+              (taxa ? ", mais a taxa de " + moeda.format(taxa) + " se você ainda não pagou." : ".")
+            : ""),
       };
     },
     () => {

@@ -20,6 +20,16 @@ const CONFIG = {
     { id: "mamae", nome: "Mamãe Bebidas", url: "https://mamaebebidas.com.br/" },
   ],
 
+  /* ---------- Pagamento por Pix ---------- */
+  pagamento: {
+    taxa: 15,                                                 // em reais, por pessoa; 0 esconde o aviso da taxa
+    taxaPara: "copos, guardanapos e outros itens da festa",
+    // Código "Pix copia e cola" gerado no app do banco; vazio esconde a seção de pagamento.
+    // O nome de quem recebe é lido do próprio código. Se trocar o código, gere de novo o pix-qrcode.svg.
+    pixCopiaECola: "00020126360014br.gov.bcb.pix0114+55319832198495204000053039865802BR5921Robert Santos Fonseca6009Sao Paulo62290525REC6B1E0692914A369744904063045998",
+    qrcode: "pix-qrcode.svg",
+  },
+
   /* ---------- Premiação das 3 Pessoas do Ano ---------- */
   premiacao: {
     comoFunciona: "",              // como a escolha será feita (texto livre)
