@@ -419,6 +419,31 @@ body:has(.cart-bar:not([hidden])) .toast { bottom: 92px; }
 .previews .btn-remove { width: 100%; margin-top: 6px; }
 
 /* ---------- Premiação ---------- */
+/* ---------- Pódio ---------- */
+.podium {
+  display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 6px;
+  margin: 8px 0 6px; padding: 0; list-style: none;
+}
+.podium-step { display: grid; justify-items: center; gap: 2px; text-align: center; min-width: 0; }
+.podium-medal { font-size: 28px; line-height: 1; }
+.podium-name { font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
+.podium-step small { font-size: 12px; font-weight: 700; color: var(--tinta-2); }
+.podium-block {
+  display: grid; place-items: center; width: 100%; margin-top: 4px;
+  font-family: var(--font-display); font-size: 26px; color: var(--tinta);
+  border: 3px solid var(--tinta); border-radius: 10px 10px 0 0; box-shadow: 4px 4px 0 var(--tinta);
+}
+.podium-1 .podium-block { height: 110px; background: #ffd23f; }
+.podium-2 .podium-block { height: 80px; background: #e3e6ef; }
+.podium-3 .podium-block { height: 60px; background: #f0a868; }
+.podium-note { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+@media (min-width: 720px) {
+  .podium { gap: 12px; max-width: 520px; }
+  .podium-name { font-size: 16px; }
+}
+.vote { margin-top: 24px; padding-top: 20px; border-top: 2px dashed var(--linha); }
+.vote select { width: 100%; }
+
 .winners li {
   display: flex; align-items: center; gap: 10px;
   min-height: 56px; padding: 10px 16px; margin-bottom: 8px;
