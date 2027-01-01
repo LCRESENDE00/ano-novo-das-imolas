@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -286,8 +286,34 @@
       <h3>Como vai funcionar</h3>
       <p id="premiacao-como"></p>
 
-      <h3>Campeões</h3>
-      <ul class="winners" id="vencedores"></ul>
+      <h3>Pódio</h3>
+      <ol class="podium" id="podio" aria-label="Os três mais votados"></ol>
+      <p class="podium-note" id="podio-total" role="status"></p>
+
+      <div class="vote">
+        <h3 id="titulo-voto">Vote na Imola do Ano</h3>
+        <p>O voto é anônimo: o site só guarda que o seu telefone já votou, não em quem você votou. Cada pessoa vota uma vez e não pode votar em si mesma.</p>
+        <div class="flow">
+          <form id="form-voto" novalidate aria-labelledby="titulo-voto">
+            <div class="field">
+              <label for="voto-fone">Seu telefone (o mesmo que você usou para confirmar presença)</label>
+              <input id="voto-fone" type="tel" inputmode="tel" maxlength="20" required autocomplete="tel-national" placeholder="(31) 99999-8888">
+            </div>
+            <div class="field">
+              <label for="voto-candidato">Quem é a Imola do Ano?</label>
+              <select id="voto-candidato" required>
+                <option value="">Carregando quem confirmou presença…</option>
+              </select>
+            </div>
+            <p class="form-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-lg btn-block">Votar</button>
+          </form>
+        </div>
+        <div class="done" hidden tabindex="-1">
+          <h3>Voto registrado!</h3>
+          <p class="done-text"></p>
+        </div>
+      </div>
     </section>
 
     <!-- ========== PAGAMENTO (sempre visível, abaixo da aba aberta) ========== -->
@@ -359,8 +385,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=15"></script>
-  <script src="dados.js?v=15"></script>
-  <script src="script.js?v=15"></script>
+  <script src="config.js?v=16"></script>
+  <script src="dados.js?v=16"></script>
+  <script src="script.js?v=16"></script>
 </body>
 </html>
