@@ -118,7 +118,8 @@
 
   $("#premiacao-como").textContent =
     CONFIG.premiacao.comoFunciona || "O organizador ainda vai divulgar como a escolha será feita.";
-  CONFIG.premiacao.vencedores.forEach((nome) => {
+  /* Pódio e votação (a lista fixa de vencedores do config deu lugar ao pódio pelos votos) */
+  false && CONFIG.premiacao.vencedores.forEach((nome) => {
     $("#vencedores").appendChild(
       el("li", { class: nome ? "" : "winner-open", text: nome || "A revelar" })
     );
@@ -898,6 +899,80 @@
     } finally {
       botao.disabled = false;
       botao.textContent = "Enviar comprovante";
+    }
+  });
+
+  /* ---------- Votação: Imola do Ano ---------- */
+  const formVoto = $("#form-voto");
+  const campoCandidato = $("#voto-candidato");
+  const MEDALHAS = { 1: "🥇", 2: "🥈", 3: "🥉" };
+
+  async function desenharPodio() {
+    const podio = $("#podio");
+    try {
+      const { lugares, total } = await Dados.podio();
+      podio.textContent = "";
+      // Ordem visual do pódio: 2º, 1º, 3º (o 1º no meio e mais alto).
+      [2, 1, 3].forEach((lugar) => {
+        const item = lugares.find((l) => l.lugar === lugar);
+        podio.appendChild(
+          el("li", { class: "podium-step podium-" + lugar, "aria-label": lugar + "º lugar: " + (item ? item.nome : "a revelar") }, [
+            el("span", { class: "podium-medal", text: MEDALHAS[lugar], "aria-hidden": "true" }),
+            el("strong", { class: "podium-name", text: item ? item.nome : "A revelar" }),
+            item && el("small", { text: plural(Number(item.votos), "voto", "votos") }),
+            el("span", { class: "podium-block", text: lugar + "º" }),
+          ])
+        );
+      });
+      $("#podio-total").textContent = total ? plural(total, "pessoa já votou", "pessoas já votaram") + "." : "Ninguém votou ainda.";
+    } catch (erro) {
+      $("#podio-total").textContent = "Não deu para carregar o pódio. " + erro.message;
+    }
+  }
+
+  async function carregarCandidatos() {
+    try {
+      const lista = (await Dados.candidatos()).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      campoCandidato.textContent = "";
+      campoCandidato.appendChild(el("option", { value: "", text: lista.length ? "Escolha uma pessoa" : "Ninguém confirmou presença ainda" }));
+      lista.forEach((k) => campoCandidato.appendChild(el("option", { value: k.id, text: k.nome })));
+    } catch (erro) {
+      campoCandidato.textContent = "";
+      campoCandidato.appendChild(el("option", { value: "", text: "Não deu para carregar a lista" }));
+    }
+  }
+
+  let votosCarregados = false;
+  aoAbrir["premiacao"] = () => {
+    desenharPodio();
+    if (!votosCarregados) { votosCarregados = true; carregarCandidatos(); }
+  };
+
+  formVoto.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const botao = $('button[type="submit"]', formVoto);
+    if (botao.disabled) return;
+    erroDoForm(formVoto, "");
+    const fone = $("#voto-fone");
+    let ok = true;
+    if (!texto(fone)) ok = marcarErro(fone, "Informe seu telefone com DDD.");
+    else if (!/^\d{10,11}$/.test(Dados.normalizarTelefone(fone.value))) ok = marcarErro(fone, "Informe o telefone com DDD, por exemplo (31) 99999-8888.");
+    if (!campoCandidato.value) ok = marcarErro(campoCandidato, "Escolha em quem você vota.");
+    if (!ok) return focarPrimeiroErro(formVoto);
+    botao.disabled = true;
+    botao.textContent = "Votando…";
+    try {
+      await Dados.votar(texto(fone), campoCandidato.value);
+      formVoto.reset();
+      concluir(formVoto, "Obrigado! Seu voto entrou, e ninguém vai saber em quem foi.");
+      desenharPodio();
+    } catch (erro) {
+      if (erro.codigo === "voto_em_si" || erro.codigo === "voto_candidato_invalido") marcarErro(campoCandidato, erro.message);
+      else if (erro.codigo) marcarErro(fone, erro.message);
+      erroDoForm(formVoto, erro.message);
+    } finally {
+      botao.disabled = false;
+      botao.textContent = "Votar";
     }
   });
 
