@@ -115,6 +115,19 @@ const Dados = (function () {
     return erro;
   }
 
+  /* ---------- Votação ---------- */
+  const MOTIVOS_VOTO = {
+    voto_sem_presenca: "Esse telefone não está na lista de presença. Use o mesmo número com que você confirmou.",
+    voto_em_si: "Você não pode votar em você mesmo. Escolha outra pessoa.",
+    voto_repetido: "Esse telefone já votou. Cada pessoa vota uma vez só.",
+    voto_candidato_invalido: "Essa pessoa não está mais na lista. Recarregue a página e escolha de novo.",
+  };
+  function erroDeVoto(codigo) {
+    const erro = new Error(MOTIVOS_VOTO[codigo]);
+    erro.codigo = codigo;
+    return erro;
+  }
+
   /* ---------- Supabase ---------- */
   const supabase = {
     async inserir(tabela, linhas) {
@@ -137,6 +150,26 @@ const Dados = (function () {
     async listarConfirmados() {
       const resposta = await pedir("/rest/v1/rpc/festa_confirmados", { metodo: "POST", corpo: "{}", tipo: "application/json" });
       return exigirOk(resposta).json();
+    },
+
+    /* Votação anônima */
+    async candidatos() {
+      return exigirOk(await pedir("/rest/v1/rpc/festa_candidatos", { metodo: "POST", corpo: "{}", tipo: "application/json" })).json();
+    },
+    async votar(telefone, candidato) {
+      const resposta = await pedir("/rest/v1/rpc/festa_votar", { metodo: "POST", corpo: JSON.stringify({ telefone, candidato }), tipo: "application/json" });
+      if (resposta.status === 400) {
+        const corpo = await resposta.json().catch(() => ({}));
+        if (MOTIVOS_VOTO[corpo.message]) throw erroDeVoto(corpo.message);
+      }
+      exigirOk(resposta);
+    },
+    async podio() {
+      const [lugares, total] = await Promise.all([
+        pedir("/rest/v1/rpc/festa_podio", { metodo: "POST", corpo: "{}", tipo: "application/json" }).then((r) => exigirOk(r).json()),
+        pedir("/rest/v1/rpc/festa_total_votos", { metodo: "POST", corpo: "{}", tipo: "application/json" }).then((r) => exigirOk(r).json()),
+      ]);
+      return { lugares, total: Number(total) };
     },
 
     async listar(tabela, { apenasAprovadas = false, admin = false } = {}) {
@@ -309,6 +342,37 @@ const Dados = (function () {
         .filter((linha) => !ids.has(linha.id))
         .forEach((linha) => atuais.unshift({ ...linha, criado_em: new Date().toISOString() }));
       gravar(tabela, atuais);
+    },
+    async candidatos() {
+      return ler("presencas", "[]").filter((r) => r.vai).flatMap((r) => [
+        { id: "p:" + r.id, nome: r.nome },
+        ...(r.convidados || []).map((c, i) => ({ id: "c:" + r.id + ":" + i, nome: c.nome })).filter((c) => c.nome),
+      ]);
+    },
+    async votar(telefone, candidato) {
+      const fone = normalizarTelefone(telefone);
+      let eu = null;
+      ler("presencas", "[]").filter((r) => r.vai).forEach((r) => {
+        if (normalizarTelefone(r.telefone) === fone) eu = "p:" + r.id;
+        (r.convidados || []).forEach((c, i) => { if (normalizarTelefone(c.telefone) === fone) eu = "c:" + r.id + ":" + i; });
+      });
+      if (!eu) throw erroDeVoto("voto_sem_presenca");
+      if (eu === candidato) throw erroDeVoto("voto_em_si");
+      if (!(await this.candidatos()).some((k) => k.id === candidato)) throw erroDeVoto("voto_candidato_invalido");
+      const votantes = ler("votantes", "[]");
+      if (votantes.includes(fone)) throw erroDeVoto("voto_repetido");
+      gravar("votantes", [...votantes, fone]);
+      gravar("votos", [...ler("votos", "[]"), candidato]);
+    },
+    async podio() {
+      const nomes = Object.fromEntries((await this.candidatos()).map((k) => [k.id, k.nome]));
+      const contagem = {};
+      ler("votos", "[]").forEach((id) => { if (nomes[id]) contagem[nomes[id]] = (contagem[nomes[id]] || 0) + 1; });
+      const lugares = Object.entries(contagem)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR"))
+        .slice(0, 3)
+        .map(([nome, votos], i) => ({ lugar: i + 1, nome, votos }));
+      return { lugares, total: ler("votos", "[]").length };
     },
     async listarConfirmados() {
       return ler("presencas", "[]").filter((r) => r.vai).flatMap((r) => [
